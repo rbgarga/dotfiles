@@ -33,6 +33,7 @@
       "tnsr-build-ubuntu-arm64-2" "ssh"
       "tnsr-build-ubuntu-arm64-3" "ssh"
       "tnsr-build-ubuntu-arm64-4" "ssh"
+      "tp" "desktop"
 -}}
 {{- /* macOS: the DHCP-assigned hostname changes with the network (mac vs
    m2), so key the map on the stable Bonjour name instead */ -}}
@@ -47,11 +48,14 @@
 {{- /* Hosts running the poudriere nginx frontend; gates the nginx config
    install script. Add hostnames here, e.g. "e14" */ -}}
 {{- $poudriere := list "garga-freebsd-dev" -}}
+{{- /* Hosts running Omarchy (Hyprland); gates ~/.config/hypr */ -}}
+{{- $omarchy := list "tp" -}}
 
 [data]
     profile = "{{ $profile }}"
     desktop = {{ eq $profile "desktop" }}
     poudriere = {{ has $host $poudriere }}
+    omarchy = {{ has $host $omarchy }}
 
     # SSH agent forwarding: remote hosts need the mac's agent to clone from
     # gitlab.netgate.com. Set to false (and run `chezmoi init`) to stop

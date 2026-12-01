@@ -60,6 +60,15 @@ re-evaluate it.
 installed (e.g. sway/i3status only on FreeBSD desktop hosts,
 XCompose/login_conf only on FreeBSD).
 
+**Omarchy** (`tp`): a desktop-profile host that also sets the `omarchy`
+flag (the `$omarchy` list in `.chezmoi.toml.tmpl`), which enables
+`~/.config/hypr`. Omarchy's Hyprland config is Lua and loads
+`~/.config/hypr/input.lua` after its defaults as the user's override file,
+so that is the only file managed: keyboard layouts (us + us-intl,
+ctrl+space toggle, caps/esc swap) and touchpad settings, ported from the
+input section of the Sway config. Everything not set there keeps Omarchy's
+default.
+
 **Shell handoff**: machines whose login shell is managed by IT's
 saltstack (reset to bash) load zsh automatically via `~/.bash_profile`
 — interactive login shells `exec zsh -l`; non-interactive sessions

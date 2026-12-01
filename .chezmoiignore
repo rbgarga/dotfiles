@@ -40,6 +40,11 @@ docs
 .local/bin/redmine-get
 {{ end }}
 
+# Omarchy (Hyprland) hosts only
+{{ if not (default false .omarchy) }}
+.config/hypr
+{{ end }}
+
 {{ if ne .chezmoi.os "darwin" }}
 Library
 .config/kitty
