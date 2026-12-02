@@ -48,8 +48,8 @@ background-blur-radius = 20
 
 # Fonts
 font-family = MesloLGMDZ Nerd Font Mono
-{{- /* macOS draws 18 at 2x; Linux (Hyprland at scale 1.5) needs far less */}}
-font-size = {{ if eq .chezmoi.os "darwin" }}18{{ else }}11{{ end }}
+{{- /* macOS draws 18 at 2x; Linux (Hyprland at scale 1.0) needs far less */}}
+font-size = {{ if eq .chezmoi.os "darwin" }}18{{ else }}13{{ end }}
 font-thicken = true
 font-thicken-strength = 0
 
