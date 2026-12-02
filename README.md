@@ -70,7 +70,8 @@ input section of the Sway config. Everything not set there keeps Omarchy's
 default.
 
 Other Omarchy adjustments (all gated on the `omarchy` flag unless noted):
-`hypr/looknfeel.lua` removes the gaps between windows;
+`hypr/looknfeel.lua` removes the gaps between windows; `hypr/monitors.lua`
+sets the monitor scale (1.0 on the 14" 1080p panel of `tp`);
 `omarchy/modify_shell.json` is a `modify_` script (needs `jq`) that only
 forces the bar to the top of the screen and leaves the rest of Omarchy's
 `shell.json` alone; `.chezmoiremove` deletes the Omarchy files that override
