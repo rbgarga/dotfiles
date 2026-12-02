@@ -1,0 +1,21 @@
+{{- if and (eq .chezmoi.os "linux") (or (eq .chezmoi.osRelease.id "arch") (eq .chezmoi.osRelease.id "omarchy") (contains "arch" (default "" .chezmoi.osRelease.idLike))) -}}
+#!/bin/sh
+# onchange: {{ includeTemplate ".pacman-packages" . | sha256sum }}
+set -e
+
+# --needed skips what is already installed (Omarchy ships most of the
+# toolchain); one transaction, so a wrong package name fails the apply
+sudo pacman -S --needed --noconfirm{{ range $pkg := splitList "\n" (includeTemplate ".pacman-packages" .) }}{{ if $pkg }} {{ $pkg }}{{ end }}{{ end }}
+{{ if .desktop }}
+# The XOAUTH2 SASL plugin mbsync needs to log into Work (OAuth2) is only in
+# the AUR (same project as FreeBSD's security/cyrus-sasl-xoauth2). The
+# autotools it builds with are in the list above. yay comes with Omarchy.
+if ! pacman -Q cyrus-sasl-xoauth2 >/dev/null 2>&1; then
+    command -v yay >/dev/null 2>&1 || {
+        echo "ERROR: yay not found, install cyrus-sasl-xoauth2-git from the AUR by hand" >&2
+        exit 1
+    }
+    yay -S --needed --noconfirm cyrus-sasl-xoauth2-git
+fi
+{{ end -}}
+{{- end -}}
