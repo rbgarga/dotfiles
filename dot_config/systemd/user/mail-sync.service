@@ -1,0 +1,12 @@
+[Unit]
+Description=Sync mail, mirror the lists and index everything
+
+[Service]
+Type=oneshot
+# -s: do nothing until the first sync, done by hand, has created ~/Mail/.notmuch.
+# A run while another is in progress exits right away; mail-sync keeps its
+# own log in ~/.local/state/mail-sync.log.
+ExecStart=%h/.local/bin/mail-sync -s
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Nice=10
+IOSchedulingClass=idle

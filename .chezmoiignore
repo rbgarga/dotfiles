@@ -40,6 +40,11 @@ docs
 .local/bin/redmine-get
 {{ end }}
 
+# systemd user units (mail-sync timer): Linux desktops only
+{{ if or (ne .chezmoi.os "linux") (not (default false .desktop)) }}
+.config/systemd
+{{ end }}
+
 # Omarchy (Hyprland) hosts only
 {{ if not (default false .omarchy) }}
 .config/hypr

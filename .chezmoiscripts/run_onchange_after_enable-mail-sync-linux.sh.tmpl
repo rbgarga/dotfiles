@@ -1,0 +1,15 @@
+{{- if and (eq .chezmoi.os "linux") .desktop -}}
+#!/bin/sh
+# onchange: {{ includeTemplate "dot_config/systemd/user/mail-sync.service" . | sha256sum }}{{ includeTemplate "dot_config/systemd/user/mail-sync.timer" . | sha256sum }}
+# Enable the mail-sync systemd user timer (every 5 minutes) and reload the
+# units whenever they change. Hosts without systemd are skipped.
+set -e
+
+[ -d /run/systemd/system ] || {
+    echo "NOTE: systemd not running, mail-sync is not scheduled"
+    exit 0
+}
+
+systemctl --user daemon-reload
+systemctl --user enable --now mail-sync.timer
+{{- end -}}

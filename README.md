@@ -188,4 +188,7 @@ API rate limits). After an intentional `:Lazy sync` in nvim, run
   lists are in `.chezmoidata/mail.yaml`; the runbook (secrets, Gmail
   settings, first sync) is `docs/mail/README.md`, with the glossary and
   ADRs next to it
+  (the Maildirs can be copied between hosts with `rsync -a ~/Mail/`, the
+  sync state travels with them). The sync runs every 5 minutes: launchd on
+  macOS, a systemd user timer (`mail-sync.timer`) on Linux desktops
 - `pkg_list` — reference file, not installed
