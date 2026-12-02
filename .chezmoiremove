@@ -1,1 +1,16 @@
 .local/bin/chimera-sync
+
+{{ if .omarchy -}}
+# Omarchy leftovers that override the managed config: its tmux.conf is loaded
+# after ~/.tmux.conf (tmux reads both) and resets the theme and prefix, and
+# these nvim files set the colorscheme and transparency
+.config/tmux/tmux.conf
+.config/nvim/lua/plugins/all-themes.lua
+.config/nvim/lua/plugins/omarchy-theme-hotreload.lua
+.config/nvim/lua/plugins/theme.lua
+.config/nvim/lua/plugins/lualine-transparent.lua
+.config/nvim/lua/plugins/snacks-animated-scrolling-off.lua
+.config/nvim/lua/plugins/disable-news-alert.lua
+.config/nvim/lua/plugins/example.lua
+.config/nvim/plugin/after/transparency.lua
+{{- end }}

@@ -69,6 +69,17 @@ ctrl+space toggle, caps/esc swap) and touchpad settings, ported from the
 input section of the Sway config. Everything not set there keeps Omarchy's
 default.
 
+Other Omarchy adjustments (all gated on the `omarchy` flag unless noted):
+`hypr/looknfeel.lua` removes the gaps between windows;
+`omarchy/modify_shell.json` is a `modify_` script (needs `jq`) that only
+forces the bar to the top of the screen and leaves the rest of Omarchy's
+`shell.json` alone; `.chezmoiremove` deletes the Omarchy files that override
+the managed config (its `~/.config/tmux/tmux.conf`, which tmux loads after
+`~/.tmux.conf`, and its nvim theme/transparency specs) and Omarchy's theme
+menu puts them back, so re-run `chezmoi apply` after using it. The ghostty
+config is a template: a smaller font on Linux and the macOS-only tweaks and
+keybinds stay on the mac. Desktops install `ttf-meslo-nerd` for the font.
+
 **Shell handoff**: machines whose login shell is managed by IT's
 saltstack (reset to bash) load zsh automatically via `~/.bash_profile`
 — interactive login shells `exec zsh -l`; non-interactive sessions

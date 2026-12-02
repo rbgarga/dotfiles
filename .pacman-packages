@@ -35,4 +35,5 @@ perl-io-socket-ssl
 autoconf
 automake
 libtool
+ttf-meslo-nerd
 {{ end -}}

@@ -48,7 +48,8 @@ background-blur-radius = 20
 
 # Fonts
 font-family = MesloLGMDZ Nerd Font Mono
-font-size = 18
+{{- /* macOS draws 18 at 2x; Linux (Hyprland at scale 1.5) needs far less */}}
+font-size = {{ if eq .chezmoi.os "darwin" }}18{{ else }}11{{ end }}
 font-thicken = true
 font-thicken-strength = 0
 
@@ -57,10 +58,18 @@ font-feature = -calt
 font-feature = -clig
 font-feature = -liga
 
+{{ if eq .chezmoi.os "darwin" -}}
 # macOS specific tweaks
 macos-titlebar-proxy-icon = hidden
 macos-option-as-alt = true
 window-padding-balance = true
+{{- else -}}
+# Linux (Omarchy/Hyprland) tweaks
+window-theme = ghostty
+gtk-toolbar-style = flat
+# Fix general slowness on hyprland (https://github.com/ghostty-org/ghostty/discussions/3224)
+async-backend = epoll
+{{- end }}
 
 # Shell integration
 shell-integration = zsh
@@ -80,6 +89,7 @@ copy-on-select = clipboard
 clipboard-paste-protection = true
 clipboard-trim-trailing-spaces = true
 
+{{ if eq .chezmoi.os "darwin" -}}
 # Quick terminal (quake-style dropdown from the top edge)
 keybind = ctrl+shift+space=toggle_quick_terminal
 keybind = global:ctrl+shift+space=toggle_quick_terminal
@@ -88,3 +98,4 @@ keybind = global:ctrl+shift+space=toggle_quick_terminal
 # pane history scrolling); overrides ghostty's local Cmd+PgUp scrollback
 keybind = super+page_up=text:\x1b[5;3~
 keybind = super+page_down=text:\x1b[6;3~
+{{- end }}
