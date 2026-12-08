@@ -62,7 +62,8 @@ hosts, XCompose/login_conf only on FreeBSD).
 
 **Omarchy** (`tp`): a desktop-profile host that also sets the `omarchy`
 flag (the `$omarchy` list in `.chezmoi.toml.tmpl`), which enables
-`~/.config/hypr`. Omarchy's Hyprland config is Lua and loads
+`~/.config/hypr` and `~/.config/omarchy`; other hosts drop a stray
+`~/.config/omarchy/shell.json` stub on every apply. Omarchy's Hyprland config is Lua and loads
 `~/.config/hypr/input.lua` after its defaults as the user's override file,
 so that is the only file managed: keyboard layouts (us + us-intl,
 ctrl+space toggle, caps/esc swap) and touchpad settings, ported from the
