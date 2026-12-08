@@ -1,0 +1,56 @@
+#!/bin/sh
+#
+# PROVIDE: wlan_suspend
+# REQUIRE: FILESYSTEMS
+# KEYWORD: nojail suspend resume
+#
+# Take the wlan interfaces down before a suspend and bring them back up on
+# resume.  The LinuxKPI 802.11 suspend support (iwlwifi, main since
+# 2026-05) still expects the interface to be stopped first: suspending
+# while it is up, associated or scanning leaves the machine unable to
+# resume (on e14 the resume never came back with wlan0 up, and worked
+# every time without it).  Only down/up, not netif stop/start, so wlan0
+# stays a lagg0 port and wpa_supplicant reassociates by itself.
+
+. /etc/rc.subr
+
+name="wlan_suspend"
+desc="Stop the wlan interfaces across suspend"
+rcvar="wlan_suspend_enable"
+start_cmd=":"
+stop_cmd=":"
+suspend_cmd="wlan_suspend_suspend"
+resume_cmd="wlan_suspend_resume"
+extra_commands="suspend resume"
+
+# Interfaces this script took down, so an interface the user had down
+# stays down after the resume
+state=/var/run/wlan_suspend.ifs
+
+wlan_suspend_suspend()
+{
+	local ifn
+
+	: >"${state}"
+	for ifn in $(ifconfig -g wlan 2>/dev/null); do
+		ifconfig -u -l | tr ' ' '\n' | grep -qx "${ifn}" || continue
+		ifconfig "${ifn}" down && echo "${ifn}" >>"${state}"
+	done
+}
+
+wlan_suspend_resume()
+{
+	local ifn
+
+	[ -f "${state}" ] || return 0
+	while read -r ifn; do
+		ifconfig "${ifn}" up
+	done <"${state}"
+	rm -f "${state}"
+}
+
+load_rc_config $name
+
+: ${wlan_suspend_enable:="NO"}
+
+run_rc_command "$1"

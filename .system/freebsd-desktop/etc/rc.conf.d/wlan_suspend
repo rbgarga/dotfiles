@@ -1,0 +1,2 @@
+# Take the wlan interfaces down across suspend (rc.d/wlan_suspend)
+wlan_suspend_enable="YES"

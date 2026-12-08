@@ -91,7 +91,8 @@ Besides the user files, chezmoi manages the system:
 - `.system/<layer>/<path>` is installed as `/<path>` by
   `run_onchange_before_install-system-freebsd.sh`, with sudo. Layers:
   `freebsd-desktop` (every FreeBSD desktop: seatd, dbus, cupsd, lid
-  suspend after locking every Sway session, deepest C-state instead of
+  suspend after locking every Sway session, Wi-Fi taken down across
+  suspend (`rc.d/wlan_suspend`), deepest C-state instead of
   powerd, power off at 5% battery, Firefox on OSS) then the hostname
   (`e14`: GENERIC-NODEBUG kernel, microcode, `i915kms` from
   `drm-612-kmod`, coretemp and acpi_ibm, Speed Shift preference by power
