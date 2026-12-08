@@ -1,4 +1,6 @@
 .local/bin/chimera-sync
+# Replaced by Waybar on FreeBSD desktops
+.config/i3status-config
 
 {{ if .omarchy -}}
 # Omarchy leftovers that override the managed config: its tmux.conf is loaded

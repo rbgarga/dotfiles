@@ -1,0 +1,11 @@
+{{- if not (default false .omarchy) -}}
+#!/bin/sh
+# ~/.config/omarchy/shell.json used to be generated on every host, not only
+# on Omarchy ones.  Remove it where it is only that generated stub.
+f=$HOME/.config/omarchy/shell.json
+[ -f "$f" ] || exit 0
+if [ "$(tr -d ' \t\n' <"$f")" = '{"version":1,"bar":{"position":"top"}}' ]; then
+    rm -f "$f"
+    rmdir "$HOME/.config/omarchy" 2>/dev/null || true
+fi
+{{- end -}}

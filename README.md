@@ -57,8 +57,8 @@ the config template only renders at init; `chezmoi update` alone will not
 re-evaluate it.
 
 `.chezmoiignore` uses the profile and OS to decide which files are
-installed (e.g. sway/i3status only on FreeBSD desktop hosts,
-XCompose/login_conf only on FreeBSD).
+installed (e.g. Sway, Waybar, mako and fuzzel only on FreeBSD desktop
+hosts, XCompose/login_conf only on FreeBSD).
 
 **Omarchy** (`tp`): a desktop-profile host that also sets the `omarchy`
 flag (the `$omarchy` list in `.chezmoi.toml.tmpl`), which enables
@@ -80,6 +80,39 @@ the managed config (its `~/.config/tmux/tmux.conf`, which tmux loads after
 menu puts them back, so re-run `chezmoi apply` after using it. The ghostty
 config is a template: a smaller font on Linux and the macOS-only tweaks and
 keybinds stay on the mac. Desktops install `ttf-meslo-nerd` for the font.
+
+**FreeBSD desktop** (`e14`): Sway started by `ly` on ttyv1 (Alt-F2,
+session "Sway (session)", which adds a D-Bus session bus for the portals
+and mako), Waybar, fuzzel, mako, swaylock/swayidle, cliphist, ghostty and
+Firefox, all in Gruvbox; the key bindings are in `dot_config/sway/config`.
+Besides the user files, chezmoi manages the system:
+
+- `.system/<layer>/<path>` is installed as `/<path>` by
+  `run_onchange_before_install-system-freebsd.sh`, with sudo. Layers:
+  `freebsd-desktop` (every FreeBSD desktop: seatd, dbus, cupsd, lid
+  suspend after locking every Sway session, deepest C-state instead of
+  powerd, power off at 5% battery, Firefox on OSS) then the hostname
+  (`e14`: GENERIC-NODEBUG kernel, microcode, `i915kms` from
+  `drm-612-kmod`, coretemp and acpi_ibm, Speed Shift preference by power
+  source, ARC at 4 GB, and `lagg0` failing over from `re0` to the Wi-Fi
+  with `re0`'s MAC). Drop-ins only (`/boot/loader.conf.d`,
+  `/etc/rc.conf.d/<service>`, `/usr/local/etc/devd`, ...);
+  `/etc/sysctl.conf.local` because sysctl has none. A file removed from
+  the tree is removed from the system (manifest in
+  `/var/db/chezmoi-system.manifest`).
+- The same script handles what is not a whole file: groups video, audio
+  and operator, ly in `/etc/gettytab` and `/etc/ttys`, `/etc/malloc.conf`,
+  ZFS autotrim, and the keys moved out of `/etc/rc.conf`.
+- Kernel, module, network and tty changes are never applied live, so an
+  apply over ssh does not drop the session: the script says when a reboot
+  is needed.
+- Wi-Fi networks are not in the repo: `/etc/wpa_supplicant.conf` is
+  created empty and never overwritten; add one with `wifi-add <ssid>`
+  (asks for the passphrase, stores only the derived key).
+
+A fresh install needs `sudo` (with `%wheel` enabled), `chezmoi` and
+`git`; then `pkg upgrade` and a reboot (the kernel package must match the
+installed world), `chezmoi init --apply`, `wifi-add`, and a reboot.
 
 **Shell handoff**: machines whose login shell is managed by IT's
 saltstack (reset to bash) load zsh automatically via `~/.bash_profile`
@@ -111,8 +144,9 @@ script header for the commands to create either).
 **SSH agent forwarding**: enabled — remote hosts use the mac's agent to
 clone from gitlab.netgate.com, so every ssh-profile host gets
 `ForwardAgent yes` via `~/.ssh/agent_forward` (private keys live only on
-desktop-profile hosts, m2 and e14), plus the non-chezmoi hosts listed in
-`forward_extra` (e.g. the `tnsr-build-*` builders). The mac's unmanaged
+desktop-profile hosts, m2 and e14), plus the hosts listed in
+`forward_extra`: non-chezmoi ones (e.g. the `tnsr-build-*` builders) and
+e14, so ssh from the mac does not ask for e14's own key passphrase. The mac's unmanaged
 `~/.ssh/config` includes the generated file with a single
 `Include ~/.ssh/agent_forward` line. A forwarded agent lets root on the
 remote host sign with the mac's keys while connected; set
@@ -127,7 +161,9 @@ keys (`ssh-add -h`).
 
 - **macOS**: Homebrew (`brew install` from `.brew-packages`). Errors with
   instructions if brew or the Xcode CLT are missing.
-- **FreeBSD**: `pkg install` from `.pkg-packages`. `hadolint` is not
+- **FreeBSD**: `pkg install` from `.pkg-packages`; an entry may be
+  `name:repository` to pin the repository (`drm-612-kmod` from
+  `FreeBSD-ports-kmods`, the nodebug kernel from `FreeBSD-base`). `hadolint` is not
   available (not in ports; Mason prebuilt binaries are Linux/macOS-only).
   `gmake` is required to build `telescope-fzf-native.nvim` (the stock
   `make` is bmake, which cannot parse GNU Makefiles); `tree-sitter-cli` is
@@ -192,15 +228,17 @@ API rate limits). After an intentional `:Lazy sync` in nvim, run
   (`~/bin` is no longer in PATH); `hook_ctags.sh` is kept but no longer wired
   into git template hooks
 - `.chezmoiscripts/` — hashed package installers per OS, the daily tmux
-  config reload, and FreeBSD desktop system tweaks (polkit rules and the
-  poudriere nginx config, templated with each host's FQDN and gated on the
+  config reload, the FreeBSD desktop system tree installer, and the
+  poudriere nginx config (templated with each host's FQDN and gated on the
   `poudriere` flag)
+- `.system/` — system files of FreeBSD desktops, one directory per layer
+  (see FreeBSD desktop above); dot-directories are not deployed to `~`
 - Mail — neomutt over local Maildirs (mbsync, notmuch, msmtp, gmane
   lists mirrored by `nntp-sync`), desktops only. Accounts, labels and
   lists are in `.chezmoidata/mail.yaml`; the runbook (secrets, Gmail
   settings, first sync) is `docs/mail/README.md`, with the glossary and
   ADRs next to it
-  (the Maildirs can be copied between hosts with `rsync -a ~/Mail/`, the
-  sync state travels with them). The sync runs every 5 minutes: launchd on
-  macOS, a systemd user timer (`mail-sync.timer`) on Linux desktops
-- `pkg_list` — reference file, not installed
+  (a new host can be seeded from another one instead of a first sync;
+  the runbook has the safe order). The sync runs every 5 minutes: launchd
+  on macOS, a systemd user timer (`mail-sync.timer`) on Linux desktops, a
+  managed crontab block on FreeBSD desktops
