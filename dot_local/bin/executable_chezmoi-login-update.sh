@@ -15,7 +15,9 @@ if [ ! -f "$stamp" ]; then
     touch "$stamp"   # first run ever: claim the slot, update starts tomorrow
     exit 0
 fi
-[ -z "$(find "$stamp" -mtime +0 2>/dev/null)" ] && exit 0
+# -mmin, not -mtime +0: FreeBSD find rounds the age up to whole days, so
+# -mtime +0 matches any file older than a second
+[ -z "$(find "$stamp" -mmin +1440 2>/dev/null)" ] && exit 0
 
 touch "$stamp"   # claim early: concurrent logins cannot race
 log=$HOME/.cache/chezmoi-update.log
