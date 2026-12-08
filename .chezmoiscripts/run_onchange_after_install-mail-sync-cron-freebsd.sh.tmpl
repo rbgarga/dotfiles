@@ -1,0 +1,20 @@
+{{- if and (eq .chezmoi.os "freebsd") .desktop -}}
+#!/bin/sh
+# Run mail-sync every 5 minutes from the user's crontab, the FreeBSD
+# counterpart of the launchd agent and the systemd timer.  With -s it does
+# nothing until ~/Mail/.notmuch exists, which on a host seeded from another
+# one is only created once the copied mail is checked (docs/mail/README.md),
+# so no sync ever runs on half-copied state.  Only the lines between the
+# markers are managed; the rest of the crontab is kept.
+set -e
+
+begin='# BEGIN chezmoi mail-sync'
+end='# END chezmoi mail-sync'
+job='*/5 * * * * env PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" nice -n 10 mail-sync -s'
+
+current=$(crontab -l 2>/dev/null || true)
+{
+	printf '%s\n' "$current" | sed "/^${begin}\$/,/^${end}\$/d" | sed '/./,$!d'
+	printf '%s\n%s\n%s\n' "$begin" "$job" "$end"
+} | crontab -
+{{- end -}}

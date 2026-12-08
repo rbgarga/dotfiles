@@ -12,7 +12,7 @@ for three Gmail accounts and a set of gmane lists. The words used here
 | notmuch | `~/.config/notmuch/default/config` | index of all of `~/Mail` |
 | msmtp | `~/.config/msmtp/config` | sending, account picked by From |
 | neomutt | `~/.config/neomutt/` | reading and writing |
-| mail-sync | launchd `org.rbgarga.mail-sync` | mbsync, nntp-sync, notmuch new every 5 minutes |
+| mail-sync | launchd `org.rbgarga.mail-sync` (macOS), systemd timer (Linux), crontab (FreeBSD) | mbsync, nntp-sync, notmuch new every 5 minutes |
 | mail-secret | Keychain / `~/.config/mail/secrets` | passwords and OAuth2 secrets |
 | mail-oauth2 | `~/.cache/mail-oauth2` | Work's OAuth2 access tokens for mbsync and msmtp |
 | xoauth2 SASL plugin | `~/.local/lib/sasl2` (macOS) | lets mbsync log into Work with OAuth2 |
@@ -175,6 +175,69 @@ delivers every article already read, for the lists used only to look
 things up (git). Changing either affects only the articles fetched from
 then on; the ones already mirrored are removed or marked read by hand.
 
+### Another host: copy instead of a first sync
+
+A new host can start from a copy of an existing one (e.g. e14 from the
+Mac) instead of downloading everything again. The mbsync state is a
+`.mbsyncstate` file in each Maildir folder, so it travels with the mail.
+`mail-sync -s` stays idle until `~/Mail/.notmuch` exists, which is why
+the index is copied under another name and only renamed once the
+Maildirs and their state are checked: with `Expunge Both`, a sync on
+half-copied state could delete messages on Gmail. Never use
+`rsync --delete` here; a reversed command would empty the source.
+
+On the source host (macOS shown), stop the scheduled runs and wait for
+a running one:
+
+```sh
+launchctl bootout gui/$(id -u)/org.rbgarga.mail-sync
+while [ -d ~/.local/state/mail-sync.lock ]; do sleep 5; done
+# Nothing half-written by mbsync may be left
+find ~/Mail -name '.mbsyncstate.journal' -o -name '.mbsyncstate.new'
+
+rsync -a --info=progress2 --exclude='/.notmuch' \
+    --exclude='/.metadata_never_index' --exclude='.mbsyncstate.lock' \
+    ~/Mail/ e14:Mail/
+rsync -a --exclude='/lock' ~/.local/state/nntp-sync/ \
+    e14:.local/state/nntp-sync/
+rsync -a ~/.config/neomutt/aliases e14:.config/neomutt/
+
+# Secrets go through a pipe, never an argument
+for s in personal freebsd-gmail freebsd-smtp work-oauth-client \
+    work-oauth-refresh; do
+	mail-secret "$s" | ssh e14 ".local/bin/mail-secret -w $s"
+done
+```
+
+On the new host, check that mbsync agrees with the copied state: the
+dry run must show no change on the Far (Gmail) side, only a few new
+messages on the Near side. If it shows more, stop and find out why.
+
+```sh
+mbsync --dry-run -a
+```
+
+Then bring the index over, still under another name, and enable the
+scheduled runs by renaming it. Back on the source host:
+
+```sh
+rsync -a --info=progress2 ~/Mail/.notmuch/ e14:Mail/.notmuch.incoming/
+launchctl bootstrap gui/$(id -u) \
+    ~/Library/LaunchAgents/org.rbgarga.mail-sync.plist
+```
+
+And on the new host:
+
+```sh
+mv ~/Mail/.notmuch.incoming ~/Mail/.notmuch
+notmuch new && notmuch count '*'
+mail-sync && tail ~/.local/state/mail-sync.log
+```
+
+All tags are derived from the Maildir flags, so if the copied index
+misbehaves, remove `~/Mail/.notmuch` and run `notmuch new` to rebuild
+it.
+
 ## 6. Using neomutt
 
 neomutt starts in the Personal INBOX. The sidebar holds Flagged (all
@@ -244,10 +307,10 @@ Before relying on them:
 - **Work's OAuth2 client** is Thunderbird's: if Mozilla rotates it,
   update `work-oauth-client` and run `mail-oauth2 --authorize work`
   again.
-- **FreeBSD (e14)**: untested. Sync needs a cron job running
-  `mail-sync -s` every 5 minutes (not set up), the neomutt port must
-  be built with NOTMUCH (the default package is), and the isync port
-  must use cyrus-sasl for Work's XOAUTH2.
+- **FreeBSD (e14)**: `mail-sync -s` runs every 5 minutes from the
+  user's crontab, in a block chezmoi manages. The neomutt package is
+  built with NOTMUCH and the isync package with cyrus-sasl, which Work's
+  XOAUTH2 needs; a custom build must keep both.
 - **GPG**: the key `39BE8FC7125C657A` is expired; signing needs a renewed
   key.
 - **Thunderbird** keeps working in parallel on the same accounts.
