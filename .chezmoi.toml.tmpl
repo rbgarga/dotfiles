@@ -62,9 +62,11 @@
     # generating ForwardAgent entries in ~/.ssh/agent_forward.
     forward_agent = true
 
-    # Extra hosts (not chezmoi machines) that also get agent forwarding
-    # (only used when forward_agent = true)
-    forward_extra = ["tnsr-build-*"]
+    # Extra hosts that also get agent forwarding (only used when
+    # forward_agent = true). Desktops are skipped by the host map since
+    # they hold their own keys; e14 is listed here so ssh from the mac
+    # uses the mac's agent instead of prompting for the e14 passphrase.
+    forward_extra = ["tnsr-build-*", "e14", "e14.*"]
 
     # Full hostname -> profile map. Consumed by ~/.ssh/agent_forward:
     # ssh-profile hosts get agent forwarding, desktops hold the keys.
