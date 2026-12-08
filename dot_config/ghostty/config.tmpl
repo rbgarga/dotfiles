@@ -64,11 +64,16 @@ macos-titlebar-proxy-icon = hidden
 macos-option-as-alt = true
 window-padding-balance = true
 {{- else -}}
-# Linux (Omarchy/Hyprland) tweaks
+# Linux (Omarchy/Hyprland) and FreeBSD (Sway) tweaks
 window-theme = ghostty
 gtk-toolbar-style = flat
+{{- if eq .chezmoi.os "linux" }}
 # Fix general slowness on hyprland (https://github.com/ghostty-org/ghostty/discussions/3224)
 async-backend = epoll
+{{- else }}
+# Sway tiles the windows: no GTK header bar
+gtk-titlebar = false
+{{- end }}
 {{- end }}
 
 # Shell integration

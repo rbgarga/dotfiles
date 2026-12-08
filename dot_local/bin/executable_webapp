@@ -1,0 +1,36 @@
+#!/bin/sh
+#
+# webapp - Open a site in its own Firefox profile and window
+#
+# Usage: webapp <name> <url>
+#
+# The window gets <name> as its Wayland app_id, so Sway can assign it to a
+# workspace and launcher.sh can focus it.  Each app keeps its own profile
+# (logins, cookies) in ~/.local/share/webapps/<name>, without tabs or the
+# navigation bar.
+
+set -eu
+
+[ $# -eq 2 ] || { echo "usage: $(basename "$0") <name> <url>" >&2; exit 1; }
+name=$1
+url=$2
+dir=${XDG_DATA_HOME:-$HOME/.local/share}/webapps/$name
+
+mkdir -p "$dir/chrome"
+# Rewritten on every start, so changes here reach existing profiles
+cat >"$dir/user.js" <<EOF
+user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
+user_pref("browser.startup.homepage", "$url");
+user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("datareporting.policy.firstRunURL", "");
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+EOF
+# No tabs, address, bookmarks or sidebar: just the page
+printf '%s\n' \
+    '#TabsToolbar, #nav-bar, #PersonalToolbar, #sidebar-main,' \
+    '#sidebar-box { visibility: collapse !important; }' \
+    >"$dir/chrome/userChrome.css"
+
+exec firefox --profile "$dir" --name "$name" --no-remote "$url"

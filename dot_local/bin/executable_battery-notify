@@ -1,0 +1,29 @@
+#!/bin/sh
+#
+# battery-notify - Warn once when the battery runs low
+#
+# Usage: battery-notify [percent]
+#
+# Started by Sway.  Sends a critical notification when on battery at or
+# below the threshold (default 15), once until AC is back or the charge
+# rises again.  The shutdown at 5% is done by root (battery-guard), so it
+# also happens with no session.
+
+min=${1:-15}
+warned=
+
+while :; do
+	acline=$(sysctl -n hw.acpi.acline 2>/dev/null)
+	life=$(sysctl -n hw.acpi.battery.life 2>/dev/null)
+	if [ "$acline" = 0 ] && [ "${life:--1}" -ge 0 ] 2>/dev/null &&
+	    [ "$life" -le "$min" ]; then
+		if [ -z "$warned" ]; then
+			notify-send -u critical "Battery low" \
+			    "${life}% left: plug in the charger (power off at 5%)"
+			warned=1
+		fi
+	else
+		warned=
+	fi
+	sleep 60
+done

@@ -13,16 +13,19 @@ case "$action" in
 		cmd="vol.volume=$action"
 		;;
 	mute)
-		cmd="vol.mute=1"
+		cmd="vol.mute=on"
 		;;
 	unmute)
-		cmd="vol.mute=0"
+		cmd="vol.mute=off"
 		;;
 	toggle)
-		cmd="vol.mute=^"
+		cmd="vol.mute=toggle"
 		;;
 	*)
 		exit 1
 esac
 
 mixer $cmd >/dev/null 2>&1
+
+# Refresh the volume module of waybar (custom/vol, signal 8: SIGRTMIN 65 + 8)
+pkill -73 -x waybar 2>/dev/null || true

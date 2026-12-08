@@ -1,0 +1,39 @@
+#!/bin/sh
+#
+# idle-suspend - Suspend an idle session while it runs on battery
+#
+# Usage: idle-suspend [stop]
+#
+# Started by swayidle after 20 idle minutes and stopped (idle-suspend stop)
+# when the user is back.  It keeps checking instead of deciding once, so a
+# laptop unplugged while already idle still goes to sleep.  On AC it never
+# suspends.
+
+pidfile=${XDG_RUNTIME_DIR:-/tmp}/idle-suspend.pid
+
+if [ "${1:-}" = stop ]; then
+	[ -f "$pidfile" ] && kill "$(cat "$pidfile")" 2>/dev/null
+	rm -f "$pidfile"
+	exit 0
+fi
+
+echo $$ >"$pidfile"
+# Sleep in the background so a stop is handled at once, not after it
+trap 'kill $nap 2>/dev/null; rm -f "$pidfile"; exit 0' INT TERM
+nap=
+
+pause() {
+	sleep "$1" &
+	nap=$!
+	wait $nap
+}
+
+while :; do
+	if [ "$(sysctl -n hw.acpi.acline 2>/dev/null)" = 0 ]; then
+		zzz
+		# Give the user time to come back after the resume
+		pause 300
+	else
+		pause 60
+	fi
+done

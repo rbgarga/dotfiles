@@ -1,0 +1,17 @@
+# Gruvbox dark
+font=MesloLGMDZ Nerd Font Mono 11
+background-color=#282828
+text-color=#ebdbb2
+border-color=#665c54
+border-size=2
+padding=10
+width=360
+default-timeout=8000
+anchor=top-right
+
+[urgency=low]
+border-color=#504945
+
+[urgency=critical]
+border-color=#fb4934
+default-timeout=0

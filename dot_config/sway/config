@@ -16,12 +16,13 @@ set $down j
 set $up k
 set $right l
 # Your preferred terminal emulator
-set $term alacritty
-set $lock swaylock -f -c 000000
+set $term ghostty
+# Colors and options come from ~/.config/swaylock/config
+set $lock swaylock -f
 # Your preferred application launcher
 # Note: pass the final command to swaymsg so that the resulting window can be opened
 # on the original workspace that the command was run on.
-set $menu dmenu-wl_path | dmenu-wl | xargs swaymsg exec --
+set $menu fuzzel
 
 ### Output configuration
 #
@@ -34,18 +35,25 @@ output * bg ~/.wallpaper.jpg fill
 #
 # You can get the names of your outputs by running: swaymsg -t get_outputs
 
+### Session
+#
+# Portals and other D-Bus activated services start from the bus daemon,
+# which predates sway: hand them the Wayland environment first.
+exec dbus-update-activation-environment WAYLAND_DISPLAY SWAYSOCK DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+exec mako
+# WirePlumber is started by pipewire itself (pipewire.conf.d)
+exec pipewire
+exec ~/.local/bin/battery-notify
+
 ### Idle configuration
 #
-# Example configuration:
-#
+# Lock after 5 minutes, screen off after 10, suspend after 20 only on
+# battery.  There is no before-sleep: swayidle has no logind on FreeBSD,
+# so locking before any suspend is done by devd (suspend-lock.conf).
 exec swayidle -w \
-         timeout 300 'swaylock -f -c 000000' \
+         timeout 300 'swaylock -f' \
          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
-         before-sleep 'swaylock -f -c 000000'
-#
-# This will lock your screen after 300 seconds of inactivity, then turn off
-# your displays after another 300 seconds, and turn your screens back on when
-# resumed. It will also lock your screen before your computer goes to sleep.
+         timeout 1200 '~/.local/bin/idle-suspend' resume '~/.local/bin/idle-suspend stop'
 
 ### Input configuration
 #
@@ -66,7 +74,7 @@ input * {
     xkb_variant ",intl"
     xkb_options "caps:swapescape,grp:win_space_toggle"
 }
-input "2:7:SynPS/2_Synaptics_TouchPad" {
+input type:touchpad {
     dwt enabled
     dwtp enabled
     tap enabled
@@ -162,17 +170,6 @@ input "2:7:SynPS/2_Synaptics_TouchPad" {
     bindsym $mod+Shift+8 move container to workspace $ws8
     bindsym $mod+Shift+9 move container to workspace $ws9
     bindsym $mod+Shift+0 move container to workspace $ws10
-    # Preferred output for each workspace
-    workspace $ws1 output HDMI-1 LVDS-1
-    workspace $ws2 output HDMI-1 LVDS-1
-    workspace $ws3 output HDMI-1 LVDS-1
-    workspace $ws4 output HDMI-1 LVDS-1
-    workspace $ws5 output HDMI-1 LVDS-1
-    workspace $ws6 output LVDS-1
-    workspace $ws7 output LVDS-1
-    workspace $ws8 output LVDS-1
-    workspace $ws9 output LVDS-1
-    workspace $ws10 output LVDS-1
 #
 # Layout stuff:
 #
@@ -243,41 +240,39 @@ bindsym $mod+u [urgent=latest] focus
 bar {
     position top
 
-    # When the status_command prints a new line to stdout, swaybar updates.
-    # The default just shows the current date and time.
-    #status_command while date +'%Y-%m-%d %X'; do sleep 1; done
-    status_command i3status
-
-    colors {
-        statusline #ffffff
-        background #323232
-        inactive_workspace #32323200 #32323200 #5c5c5c
-    }
+    swaybar_command waybar
 }
 
-# clipboard manager
-exec wl-paste -p --watch cliphist store
-bindsym $mod+shift+v exec cliphist list | dmenu-wl | cliphist decode | wl-copy
+# clipboard manager: history of text and images, picked with fuzzel
+exec wl-paste --type text --watch cliphist store
+exec wl-paste --type image --watch cliphist store
+bindsym $mod+shift+v exec cliphist list | fuzzel --dmenu | cliphist decode | wl-copy
+
+# screenshots: whole screen to ~/Pictures, a region to the clipboard
+bindsym Print exec mkdir -p ~/Pictures && grim ~/Pictures/$(date +%Y%m%d-%H%M%S).png
+bindsym Shift+Print exec grim -g "$(slurp)" - | wl-copy
 
 # Assign programs to specific workspace
+assign [app_id="term.neomutt"] workspace $ws4
 assign [app_id="thunderbird"] workspace $ws4
 assign [app_id="firefox"] workspace $ws5
-assign [app_id="weechat"] workspace $ws6
-assign [app_id="org.telegram"] workspace $ws6
+assign [app_id="term.weechat"] workspace $ws6
+assign [app_id="org.telegram.desktop"] workspace $ws6
 assign [app_id="Slack"] workspace $ws6
 assign [app_id="WhatsApp"] workspace $ws6
 
 for_window [app_id="WhatsApp"] layout tabbed
 for_window [app_id="Slack"] layout tabbed
-for_window [app_id="org.telegram"] layout tabbed
-for_window [app_id="weechat"] layout tabbed
+for_window [app_id="org.telegram.desktop"] layout tabbed
+for_window [app_id="term.weechat"] layout tabbed
 
-set $thunderbird_cmd "~/.local/bin/launcher.sh -c thunderbird -C /usr/local/bin/thunderbird"
+# Terminal apps get a ghostty class with a dot: GTK application IDs need one
+set $neomutt_cmd "~/.local/bin/launcher.sh -c term.neomutt -C neomutt -t"
 set $firefox_cmd "~/.local/bin/launcher.sh -c firefox -C /usr/local/bin/firefox"
-set $weechat_cmd "~/.local/bin/launcher.sh -c weechat -C ~/.local/bin/weechat.sh -t"
-set $telegram_cmd "~/.local/bin/launcher.sh -c org.telegram -C /usr/local/bin/telegram-desktop"
-set $slack_cmd "~/.local/bin/launcher.sh -c Slack -C '/usr/local/bin/midori --name Slack -a https://netgate.slack.com'"
-set $whatsapp_cmd "~/.local/bin/launcher.sh -c WhatsApp -C '/usr/local/bin/midori --name WhatsApp -a https://web.whatsapp.com'"
+set $weechat_cmd "~/.local/bin/launcher.sh -c term.weechat -C ~/.local/bin/weechat.sh -t"
+set $telegram_cmd "~/.local/bin/launcher.sh -c org.telegram.desktop -C /usr/local/bin/Telegram"
+set $slack_cmd "~/.local/bin/launcher.sh -c Slack -C 'webapp Slack https://netgate.slack.com'"
+set $whatsapp_cmd "~/.local/bin/launcher.sh -c WhatsApp -C 'webapp WhatsApp https://web.whatsapp.com'"
 
 bindsym XF86AudioMute exec --no-startup-id "~/.local/bin/vol.sh toggle"
 bindsym XF86AudioRaiseVolume exec --no-startup-id "~/.local/bin/vol.sh up"
@@ -286,7 +281,7 @@ bindsym XF86MonBrightnessUp exec --no-startup-id "backlight incr"
 bindsym XF86MonBrightnessDown exec --no-startup-id "backlight decr"
 
 bindsym $mod+i exec --no-startup-id $weechat_cmd
-bindsym $mod+m exec --no-startup-id $thunderbird_cmd
+bindsym $mod+m exec --no-startup-id $neomutt_cmd
 bindsym $mod+b exec --no-startup-id $firefox_cmd
 bindsym $mod+n exec --no-startup-id $slack_cmd
 bindsym $mod+t exec --no-startup-id $telegram_cmd

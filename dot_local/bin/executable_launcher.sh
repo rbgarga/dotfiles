@@ -28,7 +28,7 @@ done
 
 if ! focus; then
 	if [ -n "$terminal" ]; then
-		alacritty --class $app_id -e $run &
+		ghostty --class="$app_id" -e $run &
 	else
 		$run &
 	fi

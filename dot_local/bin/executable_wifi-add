@@ -1,0 +1,67 @@
+#!/bin/sh
+#
+# wifi-add - Add a Wi-Fi network to /etc/wpa_supplicant.conf
+#
+# Usage: wifi-add [-o] <ssid>
+#
+#   -o  open network, no passphrase
+#
+# The passphrase is read from the terminal, never from an argument, and only
+# the key derived from it is stored.  Networks are kept out of the dotfiles
+# repo: chezmoi creates the file empty and never overwrites it.
+
+set -eu
+
+conf=/etc/wpa_supplicant.conf
+
+die() {
+	echo "$(basename "$0"): $*" >&2
+	exit 1
+}
+
+usage() {
+	die "usage: $(basename "$0") [-o] <ssid>"
+}
+
+open=
+while getopts o opt; do
+	case $opt in
+	o) open=1 ;;
+	*) usage ;;
+	esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 1 ] || usage
+ssid=$1
+
+case $ssid in
+*[\"\\]*) die "SSID with quotes or backslashes: edit $conf by hand" ;;
+esac
+if sudo grep -qF "ssid=\"$ssid\"" "$conf"; then
+	die "$ssid is already in $conf"
+fi
+
+if [ -n "$open" ]; then
+	block=$(printf 'network={\n\tssid="%s"\n\tkey_mgmt=NONE\n}' "$ssid")
+else
+	[ -t 0 ] || die "needs a terminal to read the passphrase"
+	saved=$(stty -g)
+	trap 'stty "$saved"' EXIT INT TERM
+	printf 'Passphrase for %s: ' "$ssid" >&2
+	stty -echo
+	IFS= read -r pass
+	stty "$saved"
+	echo >&2
+	[ ${#pass} -ge 8 ] && [ ${#pass} -le 63 ] ||
+	    die "a WPA passphrase has 8 to 63 characters"
+	# wpa_passphrase echoes the passphrase in a comment: drop it
+	block=$(printf '%s\n' "$pass" | wpa_passphrase "$ssid" |
+	    sed -e '/^# reading passphrase/d' -e '/^[[:space:]]*#psk=/d')
+	unset pass
+fi
+
+printf '\n%s\n' "$block" | sudo tee -a "$conf" >/dev/null
+echo "added $ssid to $conf"
+if ! sudo wpa_cli -i wlan0 reconfigure >/dev/null 2>&1; then
+	echo "wpa_supplicant is not running on wlan0: used from its next start"
+fi

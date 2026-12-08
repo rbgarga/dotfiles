@@ -1,0 +1,60 @@
+// Waybar for Sway on FreeBSD (started by swaybar_command in the sway config)
+{
+    "layer": "top",
+    "position": "top",
+    "height": 26,
+    "spacing": 4,
+
+    "modules-left": ["sway/workspaces", "sway/mode"],
+    "modules-center": ["sway/window"],
+    "modules-right": ["custom/net", "custom/vol", "custom/temp", "battery", "clock", "tray"],
+
+    "sway/workspaces": {
+        "disable-scroll": true
+    },
+    "sway/window": {
+        "max-length": 60
+    },
+
+    // Network, volume and temperature come from ~/.local/bin/waybar-mod:
+    // the built-in network and pulseaudio modules do not work on FreeBSD
+    "custom/net": {
+        "exec": "~/.local/bin/waybar-mod net",
+        "return-type": "json",
+        "interval": 5
+    },
+    "custom/vol": {
+        "exec": "~/.local/bin/waybar-mod vol",
+        "return-type": "json",
+        "interval": 30,
+        // vol.sh sends SIGRTMIN+8 after each change
+        "signal": 8,
+        "on-click": "~/.local/bin/vol.sh toggle",
+        "on-scroll-up": "~/.local/bin/vol.sh up",
+        "on-scroll-down": "~/.local/bin/vol.sh down"
+    },
+    "custom/temp": {
+        "exec": "~/.local/bin/waybar-mod temp",
+        "return-type": "json",
+        "interval": 10
+    },
+
+    "battery": {
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "󰚥 {capacity}%",
+        "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
+        "tooltip-format": "{timeTo}"
+    },
+    "clock": {
+        "format": "{:%a %d %b %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>"
+    },
+    "tray": {
+        "spacing": 8
+    }
+}

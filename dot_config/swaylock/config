@@ -1,0 +1,18 @@
+# Gruvbox dark
+color=282828
+indicator-idle-visible
+show-failed-attempts
+font=MesloLGMDZ Nerd Font Mono
+inside-color=282828
+ring-color=504945
+key-hl-color=fabd2f
+bs-hl-color=fb4934
+line-color=00000000
+separator-color=00000000
+text-color=ebdbb2
+inside-ver-color=282828
+ring-ver-color=83a598
+text-ver-color=ebdbb2
+inside-wrong-color=282828
+ring-wrong-color=fb4934
+text-wrong-color=fb4934

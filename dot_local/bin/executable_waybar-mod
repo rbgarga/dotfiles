@@ -1,0 +1,69 @@
+#!/bin/sh
+#
+# waybar-mod - Custom Waybar modules for FreeBSD
+#
+# Usage: waybar-mod net|vol|temp
+#
+#   net   active port of lagg0 (wired or Wi-Fi with its SSID) and address
+#   vol   volume and mute of the default mixer (OSS)
+#   temp  CPU package temperature (coretemp)
+#
+# Prints one JSON line for a "return-type": "json" module.  Waybar's own
+# network and pulseaudio modules do not work here: no libnl, and sound is
+# plain OSS.
+
+json() {
+	# text class tooltip
+	printf '{"text":"%s","class":"%s","tooltip":"%s"}\n' \
+	    "$(esc "$1")" "$2" "$(esc "$3")"
+}
+
+esc() {
+	printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+net() {
+	lagg=$(ifconfig lagg0 2>/dev/null) || { json "󰖪 no lagg0" down ""; return; }
+	port=$(printf '%s\n' "$lagg" |
+	    awk '/laggport:/ && /ACTIVE/ { print $2; exit }')
+	addr=$(printf '%s\n' "$lagg" | awk '$1 == "inet" { print $2; exit }')
+	case $port in
+	"")
+		json "󰖪 offline" down "no active port"
+		;;
+	wlan*)
+		ssid=$(ifconfig "$port" | awk '$1 == "ssid" { print $2; exit }')
+		json "󰖩 ${ssid:-?}" wifi "$port ${addr:-no address}"
+		;;
+	*)
+		json "󰈀 ${addr:-no address}" wired "$port"
+		;;
+	esac
+}
+
+vol() {
+	out=$(mixer -o vol.volume vol.mute 2>/dev/null) ||
+	    { json "󰖁 n/a" muted "no mixer"; return; }
+	level=$(printf '%s\n' "$out" | sed -n 's/^vol\.volume=\([0-9.]*\).*/\1/p')
+	mute=$(printf '%s\n' "$out" | sed -n 's/^vol\.mute=//p')
+	pct=$(echo "${level:-0} * 100 / 1" | bc)
+	if [ "$mute" = on ] || [ "$mute" = 1 ]; then
+		json "󰝟 ${pct}%" muted "muted"
+	else
+		json "󰕾 ${pct}%" "" "$(mixer 2>/dev/null | head -n 1)"
+	fi
+}
+
+temp() {
+	t=$(sysctl -n dev.cpu.0.temperature 2>/dev/null) ||
+	    { json "" "" "coretemp not loaded"; return; }
+	t=${t%%[.C]*}
+	class=
+	[ "$t" -lt 80 ] || class=critical
+	json "󰔏 ${t}°C" "$class" "CPU package"
+}
+
+case ${1:-} in
+net|vol|temp) "$1" ;;
+*) echo "usage: $(basename "$0") net|vol|temp" >&2; exit 1 ;;
+esac

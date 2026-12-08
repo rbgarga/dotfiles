@@ -1,0 +1,5 @@
+# Pick the output to share with fuzzel
+[screencast]
+chooser_type=dmenu
+chooser_cmd=fuzzel --dmenu --prompt="Share: "
+max_fps=30

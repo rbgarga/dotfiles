@@ -29,6 +29,22 @@ docs
 .local/bin/launcher.sh
 {{ end }}
 
+# Sway desktop components and helpers: FreeBSD desktops only (Omarchy
+# brings its own)
+{{ if or (ne .chezmoi.os "freebsd") (not (default false .desktop)) }}
+.config/waybar
+.config/mako
+.config/fuzzel
+.config/swaylock
+.config/xdg-desktop-portal
+.config/xdg-desktop-portal-wlr
+.local/bin/battery-notify
+.local/bin/idle-suspend
+.local/bin/waybar-mod
+.local/bin/webapp
+.local/bin/wifi-add
+{{ end }}
+
 # opencode, Claude Code, Codex and omp config (and the Redmine helper the agents
 # use): desktops and garga-*-dev boxes
 {{ if not (or (default false .desktop) (regexMatch "^garga-.+-dev$" .chezmoi.hostname)) }}

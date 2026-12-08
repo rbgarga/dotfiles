@@ -3,4 +3,8 @@
 # the hand-managed ~/.ssh/config there.
 StrictHostKeyChecking accept-new
 
+# A key unlocked by ssh itself (e.g. mosh started from a Sway key binding,
+# before any shell loaded it) stays in the agent for the rest of the session.
+AddKeysToAgent yes
+
 Include ~/.ssh/agent_forward
