@@ -5,12 +5,24 @@ set -e
 
 # Install one-by-one so a single unavailable package (e.g. a missing php
 # version) does not abort the rest; failures are counted and abort the run
-# at the end so apply visibly fails and gets retried on the next update
-failed=0
-for pkg in{{ range $pkg := splitList "\n" (includeTemplate ".pkg-packages" .) }}{{ if $pkg }} {{ $pkg }}{{ end }}{{ end }}
+# at the end so apply visibly fails and gets retried on the next update.
+# An entry may be "name:repository" to install from that repository only
+# (e.g. a kmod from FreeBSD-ports-kmods rather than the ports build).
+missing=
+for spec in{{ range $pkg := splitList "\n" (includeTemplate ".pkg-packages" .) }}{{ if $pkg }} {{ $pkg }}{{ end }}{{ end }}
 do
-    pkg info -e "$pkg" >/dev/null 2>&1 && continue
-    sudo env ASSUME_ALWAYS_YES=yes pkg install -y "$pkg" || {
+    pkg info -e "${spec%%:*}" >/dev/null 2>&1 || missing="$missing $spec"
+done
+# Refresh the catalogs once, only when something is missing; each install
+# below skips the refresh (-U)
+[ -z "$missing" ] || sudo env ASSUME_ALWAYS_YES=yes pkg update
+
+failed=0
+for spec in $missing; do
+    pkg=${spec%%:*}
+    repo=
+    case $spec in *:*) repo=${spec#*:} ;; esac
+    sudo env ASSUME_ALWAYS_YES=yes pkg install -y -U ${repo:+-r "$repo"} "$pkg" || {
         echo "WARNING: failed to install $pkg - adjust .pkg-packages"
         failed=$((failed + 1))
     }
