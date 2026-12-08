@@ -1,0 +1,3 @@
+# Let idle CPUs reach the deepest C-state on AC as well as on battery.
+performance_cx_lowest="Cmax"
+economy_cx_lowest="Cmax"

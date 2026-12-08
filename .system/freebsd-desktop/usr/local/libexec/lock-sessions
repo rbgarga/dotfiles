@@ -1,0 +1,37 @@
+#!/bin/sh
+#
+# lock-sessions - Lock every running Sway session
+#
+# Run by devd (suspend-lock.conf) before the system sleeps.  swaylock -f
+# detaches only once the compositor confirmed the lock, so waiting for it
+# means the screen is locked before rc.suspend runs.  Each wait is capped,
+# since the kernel forces the sleep shortly after the request anyway.
+#
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin
+
+for sock in /var/run/xdg/*/sway-ipc.*.sock; do
+	[ -S "$sock" ] || continue
+	dir=${sock%/*}
+	user=$(stat -f %Su "$dir")
+	pgrep -U "$user" -x swaylock >/dev/null && continue
+	display=
+	for s in "$dir"/wayland-[0-9]*; do
+		case ${s##*/} in
+		*.lock) ;;
+		*) [ -S "$s" ] && display=${s##*/} && break ;;
+		esac
+	done
+	[ -n "$display" ] || continue
+	home=$(getent passwd "$user" | cut -d: -f6)
+
+	su -m "$user" -c "env HOME='$home' XDG_RUNTIME_DIR='$dir' \
+	    WAYLAND_DISPLAY='$display' swaylock -f" \
+	    </dev/null >/dev/null 2>&1 &
+	pid=$!
+	n=0
+	while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 40 ]; do
+		sleep 0.1
+		n=$((n + 1))
+	done
+done
+exit 0

@@ -1,0 +1,2 @@
+# i915kms from drm-612-kmod, CPU temperature, ThinkPad ACPI extras
+kld_list="${kld_list} i915kms coretemp acpi_ibm"

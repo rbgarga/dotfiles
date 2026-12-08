@@ -1,0 +1,4 @@
+# Speed Shift energy/performance preference (0 performance .. 255 power)
+power_epp_enable="YES"
+power_epp_ac="64"
+power_epp_battery="192"

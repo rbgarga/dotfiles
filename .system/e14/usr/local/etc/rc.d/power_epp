@@ -1,0 +1,42 @@
+#!/bin/sh
+#
+# PROVIDE: power_epp
+# REQUIRE: FILESYSTEMS
+# KEYWORD: nojail resume
+
+. /etc/rc.subr
+
+name="power_epp"
+desc="Set the Speed Shift energy/performance preference from the AC line"
+rcvar="power_epp_enable"
+start_cmd="power_epp_start"
+stop_cmd=":"
+resume_cmd="power_epp_start"
+extra_commands="resume"
+
+power_epp_start()
+{
+	local epp i n
+
+	if [ "$(sysctl -n hw.acpi.acline 2>/dev/null)" = 0 ]; then
+		epp=${power_epp_battery}
+	else
+		epp=${power_epp_ac}
+	fi
+	# Each CPU caches its own request even with package control, so
+	# write them all.
+	n=$(sysctl -n hw.ncpu)
+	i=0
+	while [ "$i" -lt "$n" ]; do
+		sysctl -q "dev.hwpstate_intel.${i}.epp=${epp}" >/dev/null 2>&1
+		i=$((i + 1))
+	done
+}
+
+load_rc_config $name
+
+: ${power_epp_enable:="NO"}
+: ${power_epp_ac:="64"}
+: ${power_epp_battery:="192"}
+
+run_rc_command "$1"

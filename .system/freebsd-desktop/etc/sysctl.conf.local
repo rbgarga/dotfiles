@@ -1,0 +1,5 @@
+# Suspend (S3) when the lid closes; the session is locked first by
+# /usr/local/etc/devd/suspend-lock.conf.
+hw.acpi.lid_switch_state=fw_suspend
+# Deepest C-state from boot; power_profile keeps it on AC line changes.
+hw.acpi.cpu.cx_lowest=Cmax

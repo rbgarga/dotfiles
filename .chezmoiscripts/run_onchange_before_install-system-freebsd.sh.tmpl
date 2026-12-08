@@ -1,0 +1,198 @@
+{{- if and (eq .chezmoi.os "freebsd") (default false .desktop) -}}
+#!/bin/sh
+#
+# Install the system tree: .system/<layer>/<path> in the source becomes
+# /<path>.  Layers, in order: freebsd-desktop, then the hostname; for the
+# same path the later layer wins.  Files that left the tree are removed
+# (manifest in /var/db).  Runs after the package installer (name order),
+# so the kernel and port rc scripts it refers to already exist.
+{{- $files := dict }}
+{{- range $layer := list "freebsd-desktop" .chezmoi.hostname }}
+{{-   $root := joinPath $.chezmoi.sourceDir ".system" $layer }}
+{{-   range $p := glob (joinPath $root "**") }}
+{{-     $st := stat $p }}
+{{-     if and $st (eq $st.type "file") }}
+{{-       $_ := set $files (trimPrefix $root $p) $p }}
+{{-     end }}
+{{-   end }}
+{{- end }}
+#
+# onchange:
+{{- range $dst := keys $files | sortAlpha }}
+# {{ include (get $files $dst) | sha256sum }} {{ $dst }}
+{{- end }}
+set -eu
+
+[ "$(id -u)" -eq 0 ] || exec sudo /bin/sh "$0"
+
+user={{ .chezmoi.username | quote }}
+manifest=/var/db/chezmoi-system.manifest
+stage=$(mktemp -d -t chezmoi-system)
+old=$(mktemp -d -t chezmoi-system-old)
+trap 'rm -rf "$stage" "$old"' EXIT
+new=$stage/.manifest
+touched=$stage/.touched
+: >"$new"
+: >"$touched"
+
+fail() { echo "install-system: $*" >&2; exit 1; }
+
+# 1. Stage
+put() {
+	mkdir -p "$stage$(dirname "$2")"
+	cp "$1" "$stage$2"
+	echo "$2" >>"$new"
+}
+{{ range $dst := keys $files | sortAlpha -}}
+put {{ get $files $dst | quote }} {{ $dst | quote }}
+{{ end }}
+# 2. Validate before anything is installed
+while read -r f; do
+	case $f in
+	/etc/rc.conf.d/*|/usr/local/etc/rc.d/*|/usr/local/libexec/*|/usr/local/bin/*)
+		sh -n "$stage$f" || fail "sh syntax: $f"
+		;;
+	/boot/loader.conf.d/*)
+		if grep -Ev '^[[:space:]]*(#|$)' "$stage$f" |
+		    grep -Evq '^[A-Za-z0-9_.]+="[^"]*"[[:space:]]*$'; then
+			fail "loader syntax: $f"
+		fi
+		;;
+	esac
+done <"$new"
+k=$(cat "$stage"/boot/loader.conf.d/*.conf 2>/dev/null |
+    sed -n 's/^kernel="\(.*\)"$/\1/p' | tail -n 1)
+[ -z "$k" ] || [ -f "/boot/$k/kernel" ] || fail "/boot/$k/kernel is missing"
+
+# 3. Install what changed, keeping the previous copy for a rollback
+keep() {
+	[ -e "$1" ] || return 0
+	mkdir -p "$old$(dirname "$1")"
+	cp -p "$1" "$old$1"
+}
+while read -r f; do
+	cmp -s "$stage$f" "$f" 2>/dev/null && continue
+	case $f in
+	/usr/local/etc/rc.d/*|/usr/local/libexec/*|/usr/local/bin/*) mode=0555 ;;
+	*) mode=0644 ;;
+	esac
+	keep "$f"
+	install -d -o root -g wheel -m 0755 "$(dirname "$f")"
+	install -o root -g wheel -m "$mode" "$stage$f" "$f"
+	echo "$f" >>"$touched"
+	echo "installed $f"
+done <"$new"
+
+# 4. Prune what left the tree
+if [ -f "$manifest" ]; then
+	sort "$manifest" >"$stage/.a"
+	sort "$new" >"$stage/.b"
+	comm -23 "$stage/.a" "$stage/.b" | while read -r f; do
+		[ -f "$f" ] || continue
+		keep "$f"
+		rm -f "$f"
+		rmdir "$(dirname "$f")" 2>/dev/null || true
+		echo "$f" >>"$touched"
+		echo "removed $f"
+	done
+fi
+install -o root -g wheel -m 0600 "$new" "$manifest"
+
+was_touched() { grep -Eq "$1" "$touched"; }
+
+# 5. State that is not a whole file
+for g in video audio operator; do
+	pw groupshow "$g" | cut -d: -f4 | tr ',' '\n' | grep -qx "$user" ||
+	    pw groupmod "$g" -m "$user"
+done
+
+# Networks are added with wifi-add, never from the repo
+if [ ! -e /etc/wpa_supplicant.conf ]; then
+	printf '%s\n' 'ctrl_interface=/var/run/wpa_supplicant' \
+	    'ctrl_interface_group=wheel' >"$stage/.wpa"
+	install -o root -g wheel -m 0600 "$stage/.wpa" /etc/wpa_supplicant.conf
+	echo "created /etc/wpa_supplicant.conf"
+fi
+
+# ly on ttyv1 (Alt-F2); takes effect on the next boot
+if [ -x /usr/local/bin/ly_wrapper ]; then
+	if ! grep -q '^Ly:' /etc/gettytab; then
+		printf '%s\n' '#' '# ly display manager (added by chezmoi)' '#' \
+		    'Ly:\' '	:lo=/usr/local/bin/ly_wrapper:\' '	:al=root:' \
+		    >>/etc/gettytab
+		echo "added Ly to /etc/gettytab"
+	fi
+	if ! grep -Eq '^ttyv1[[:space:]]+"/usr/libexec/getty Ly"' /etc/ttys; then
+		sed -E 's|^(ttyv1[[:space:]]+"/usr/libexec/getty )Pc"|\1Ly"|' \
+		    /etc/ttys >"$stage/.ttys"
+		grep -Eq '^ttyv1[[:space:]]+"/usr/libexec/getty Ly"' \
+		    "$stage/.ttys" || fail "ttyv1 line of /etc/ttys not recognized"
+		install -o root -g wheel -m 0644 "$stage/.ttys" /etc/ttys
+		echo /etc/ttys >>"$touched"
+		echo "ly enabled on ttyv1"
+	fi
+fi
+
+# Production malloc: no junk filling or abort from the CURRENT jemalloc
+if [ "$(readlink /etc/malloc.conf 2>/dev/null)" != 'abort:false,junk:false' ]; then
+	ln -sfh 'abort:false,junk:false' /etc/malloc.conf
+	echo "set /etc/malloc.conf"
+fi
+
+pool=$(zfs list -H -o name / | cut -d/ -f1)
+if [ "$(zpool get -H -o value autotrim "$pool")" != on ]; then
+	zpool set autotrim=on "$pool"
+	echo "enabled autotrim on $pool"
+fi
+
+# Variables that moved to /etc/rc.conf.d
+moved=powerd_enable
+[ ! -e /etc/rc.conf.d/network ] || moved="$moved ifconfig_re0 ifconfig_re0_ipv6"
+for v in $moved; do
+	! grep -q "^${v}=" /etc/rc.conf || sysrc -f /etc/rc.conf -x "$v"
+done
+
+# Leftover of the Xorg era: ConsoleKit rules, nothing reads them
+if [ -e /usr/local/etc/polkit-1/rules.d/60-garga.rules ]; then
+	rm -f /usr/local/etc/polkit-1/rules.d/60-garga.rules
+	rmdir /usr/local/etc/polkit-1/rules.d /usr/local/etc/polkit-1 \
+	    2>/dev/null || true
+	echo "removed the ConsoleKit polkit rule"
+fi
+
+# 6. Live changes.  Never netif, kld, init or the loader: those would drop
+#    the network or the console mid-run, so they wait for a reboot.
+if was_touched '^/etc/sysctl\.conf\.local$'; then
+	sysctl -f /etc/sysctl.conf.local >/dev/null
+fi
+if was_touched '^/usr/local/etc/devd/'; then
+	# devd has no check mode; restart and put the old rules back if it
+	# refuses to come up
+	service devd restart >/dev/null 2>&1 || true
+	if ! service devd status >/dev/null 2>&1; then
+		grep '^/usr/local/etc/devd/' "$touched" | while read -r f; do
+			if [ -e "$old$f" ]; then
+				cp -p "$old$f" "$f"
+			else
+				rm -f "$f"
+			fi
+		done
+		service devd start
+		fail "devd rejected the new rules; previous ones restored"
+	fi
+fi
+if service powerd onestatus >/dev/null 2>&1; then
+	service powerd onestop
+fi
+for s in dbus seatd cupsd; do
+	[ -x "/usr/local/etc/rc.d/$s" ] || continue
+	service "$s" enabled || continue
+	service "$s" status >/dev/null 2>&1 || service "$s" start
+done
+[ ! -x /usr/local/etc/rc.d/power_epp ] || ! service power_epp enabled ||
+    service power_epp start
+
+if was_touched '^/boot/|^/etc/rc\.conf\.d/(kld|network|devmatch|defaultroute)|^/etc/ttys$'; then
+	echo "install-system: reboot to apply kernel, module, network or tty changes"
+fi
+{{- end -}}

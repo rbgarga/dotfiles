@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# sway-session - Start Sway from a display manager (ly) or a console
+#
+# Gives the session a D-Bus session bus (portals, mako), an ssh-agent
+# shared by everything Sway starts (shells reuse it through prezto, and key
+# bindings that run ssh or mosh directly see it too), the desktop name
+# xdg-desktop-portal keys on, and makes toolkits use Wayland.
+#
+export XDG_CURRENT_DESKTOP=sway
+export XDG_SESSION_DESKTOP=sway
+export XDG_SESSION_TYPE=wayland
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM='wayland;xcb'
+
+case ":$PATH:" in
+*":$HOME/.local/bin:"*) ;;
+*) PATH=$HOME/.local/bin:$PATH; export PATH ;;
+esac
+
+exec dbus-run-session -- ssh-agent sway

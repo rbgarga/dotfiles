@@ -1,0 +1,10 @@
+{
+  "policies": {
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "Preferences": {
+      "media.cubeb.backend": { "Value": "oss", "Status": "locked" },
+      "media.ffmpeg.vaapi.enabled": { "Value": true, "Status": "default" }
+    }
+  }
+}

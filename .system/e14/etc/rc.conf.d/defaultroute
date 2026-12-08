@@ -1,0 +1,3 @@
+# rc.d/defaultroute looks for DHCP interfaces in ifconfig_*; read them from
+# the network drop-in so boot still waits for the default route.
+. /etc/rc.conf.d/network

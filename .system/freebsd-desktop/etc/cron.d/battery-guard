@@ -1,0 +1,4 @@
+# Power off cleanly on a nearly empty battery, with or without a session.
+SHELL=/bin/sh
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+*	*	*	*	*	root	/usr/local/libexec/battery-guard

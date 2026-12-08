@@ -1,0 +1,3 @@
+# if_iwx also matches the AX201 and would race iwlwifi for it, breaking
+# wlans_iwlwifi0.
+devmatch_blocklist="if_iwx"

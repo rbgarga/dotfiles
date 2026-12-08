@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Sway (session)
+Comment=Sway with a session bus, for portals and notifications
+Exec=/usr/local/bin/sway-session
+Type=Application
+DesktopNames=sway

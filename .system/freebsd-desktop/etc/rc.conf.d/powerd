@@ -1,0 +1,2 @@
+# Speed Shift (hwpstate_intel) manages the frequency; powerd only polls.
+powerd_enable="NO"

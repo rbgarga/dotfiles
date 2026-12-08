@@ -1,0 +1,10 @@
+# lagg0 fails over from re0 (master) to the Wi-Fi.  wlan0 is created with
+# re0's address, so the network sees the same MAC and lease either way.
+# Networks live in /etc/wpa_supplicant.conf (wifi-add), not in the repo.
+wlans_iwlwifi0="wlan0"
+create_args_wlan0="wlanaddr 64:1c:67:da:96:ce"
+ifconfig_wlan0="WPA"
+ifconfig_re0="up -lro"
+cloned_interfaces="lagg0"
+ifconfig_lagg0="up laggproto failover laggport re0 laggport wlan0 DHCP"
+ifconfig_lagg0_ipv6="inet6 accept_rtadv"
