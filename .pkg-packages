@@ -31,7 +31,7 @@ jq
 {{ if .desktop -}}
 neomutt
 isync
-security/cyrus-sasl-xoauth2
+security/cyrus-sasl2-xoauth2
 msmtp
 notmuch
 w3m
