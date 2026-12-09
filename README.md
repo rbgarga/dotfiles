@@ -147,9 +147,9 @@ script header for the commands to create either).
 clone from gitlab.netgate.com, so every ssh-profile host gets
 `ForwardAgent yes` via `~/.ssh/agent_forward` (private keys live only on
 desktop-profile hosts, m2 and e14), plus the hosts listed in
-`forward_extra`: non-chezmoi ones (e.g. the `tnsr-build-*` builders) and
-e14, so ssh from the mac does not ask for e14's own key passphrase. The mac's unmanaged
-`~/.ssh/config` includes the generated file with a single
+`forward_extra`: non-chezmoi ones (e.g. the `tnsr-build-*` builders).
+Desktops such as e14 use their own keys, never a forwarded agent. The
+mac's unmanaged `~/.ssh/config` includes the generated file with a single
 `Include ~/.ssh/agent_forward` line. A forwarded agent lets root on the
 remote host sign with the mac's keys while connected; set
 `forward_agent = false` in `.chezmoi.toml.tmpl` and run `chezmoi init` to
