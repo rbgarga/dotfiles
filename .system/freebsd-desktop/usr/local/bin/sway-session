@@ -23,4 +23,12 @@ case ":$PATH:" in
 *) PATH=$HOME/.local/bin:$PATH; export PATH ;;
 esac
 
-exec dbus-run-session -- ssh-agent sway
+dbus-run-session -- ssh-agent sway
+status=$?
+
+# Sway does not stop what it started when it exits: PipeWire and
+# WirePlumber outlive the session, keeping the audio and camera devices
+# open, and pile up on every login
+pkill -U "$(id -u)" -x pipewire
+pkill -U "$(id -u)" -x wireplumber
+exit $status
