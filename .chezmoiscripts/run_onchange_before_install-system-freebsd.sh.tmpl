@@ -100,8 +100,9 @@ install -o root -g wheel -m 0600 "$new" "$manifest"
 
 was_touched() { grep -Eq "$1" "$touched"; }
 
-# 5. State that is not a whole file
-for g in video audio operator; do
+# 5. State that is not a whole file (u2f: FIDO2 access to /dev/u2f/*,
+#    e.g. a YubiKey for WebAuthn in Firefox)
+for g in video audio operator u2f; do
 	pw groupshow "$g" | cut -d: -f4 | tr ',' '\n' | grep -qx "$user" ||
 	    pw groupmod "$g" -m "$user"
 done

@@ -102,9 +102,10 @@ Besides the user files, chezmoi manages the system:
   `/etc/sysctl.conf.local` because sysctl has none. A file removed from
   the tree is removed from the system (manifest in
   `/var/db/chezmoi-system.manifest`).
-- The same script handles what is not a whole file: groups video, audio
-  and operator, ly in `/etc/gettytab` and `/etc/ttys`, `/etc/malloc.conf`,
-  ZFS autotrim, and the keys moved out of `/etc/rc.conf`.
+- The same script handles what is not a whole file: groups video, audio,
+  operator and u2f (FIDO2 keys for WebAuthn), ly in `/etc/gettytab` and
+  `/etc/ttys`, `/etc/malloc.conf`, ZFS autotrim, and the keys moved out
+  of `/etc/rc.conf`.
 - Kernel, module, network and tty changes are never applied live, so an
   apply over ssh does not drop the session: the script says when a reboot
   is needed.
