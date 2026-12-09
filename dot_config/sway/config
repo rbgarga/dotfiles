@@ -29,6 +29,11 @@ set $menu fuzzel
 # Personal wallpaper (deployed as ~/.wallpaper.jpg by chezmoi)
 output * bg ~/.wallpaper.jpg fill
 #
+# Laptop panel (e14: 14" 1920x1080, ~157 dpi): scale it up so text is
+# readable; external monitors keep scale 1.  Fractional scaling is fine
+# as long as no XWayland client runs (those would be blurry).
+output eDP-1 scale 1.2
+#
 # Example configuration:
 #
 #   output HDMI-A-1 resolution 1920x1080 position 1920,0
