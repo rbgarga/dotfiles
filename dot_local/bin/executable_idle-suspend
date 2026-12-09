@@ -7,15 +7,27 @@
 # Started by swayidle after 20 idle minutes and stopped (idle-suspend stop)
 # when the user is back.  It keeps checking instead of deciding once, so a
 # laptop unplugged while already idle still goes to sleep.  On AC it never
-# suspends.
+# suspends.  The check runs in the background (idle-suspend loop).
 
 pidfile=${XDG_RUNTIME_DIR:-/tmp}/idle-suspend.pid
 
-if [ "${1:-}" = stop ]; then
+case ${1:-} in
+stop)
 	[ -f "$pidfile" ] && kill "$(cat "$pidfile")" 2>/dev/null
 	rm -f "$pidfile"
 	exit 0
-fi
+	;;
+loop)
+	;;
+*)
+	# swayidle -w waits for its timeout commands to exit, and while it
+	# waits it runs no resume command: the screen would never come back
+	# on.  Leave the loop running in the background and return at once.
+	[ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null && exit 0
+	/bin/sh "$0" loop </dev/null >/dev/null 2>&1 &
+	exit 0
+	;;
+esac
 
 echo $$ >"$pidfile"
 # Sleep in the background so a stop is handled at once, not after it
