@@ -163,7 +163,8 @@ fi
 # 6. Live changes.  Never netif, kld, init or the loader: those would drop
 #    the network or the console mid-run, so they wait for a reboot.
 if was_touched '^/etc/sysctl\.conf\.local$'; then
-	sysctl -f /etc/sysctl.conf.local >/dev/null
+	# -i: skip OIDs of modules not loaded here (as rc.d/sysctl does)
+	sysctl -i -f /etc/sysctl.conf.local >/dev/null
 fi
 if was_touched '^/usr/local/etc/devd/'; then
 	# devd has no check mode; restart and put the old rules back if it

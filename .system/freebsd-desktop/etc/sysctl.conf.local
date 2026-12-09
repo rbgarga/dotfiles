@@ -3,3 +3,9 @@
 hw.acpi.lid_switch_state=fw_suspend
 # Deepest C-state from boot; power_profile keeps it on AC line changes.
 hw.acpi.cpu.cx_lowest=Cmax
+# Failover lagg (e14: re0 + wlan0): accept input on the backup port too.
+# Otherwise, when re0 comes back, frames the switch still sends over
+# Wi-Fi are dropped and the network is lost for ~5 s instead of ~0.5 s.
+# if_lagg loads with the network, so rc.d/sysctl_lastload sets this;
+# hosts without a lagg ignore it.
+net.link.lagg.failover_rx_all=1
