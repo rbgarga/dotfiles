@@ -44,6 +44,7 @@ window#waybar {
     background: @blue;
 }
 
+#language,
 #custom-net,
 #custom-vol,
 #custom-temp,

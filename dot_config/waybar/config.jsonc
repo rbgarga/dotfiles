@@ -7,13 +7,18 @@
 
     "modules-left": ["sway/workspaces", "sway/mode"],
     "modules-center": ["sway/window"],
-    "modules-right": ["custom/net", "custom/vol", "custom/temp", "battery", "clock", "tray"],
+    "modules-right": ["sway/language", "custom/net", "custom/vol", "custom/temp", "battery", "clock", "tray"],
 
     "sway/workspaces": {
         "disable-scroll": true
     },
     "sway/window": {
         "max-length": 60
+    },
+    // Keyboard layout: "us" or "us intl" (Ctrl+Space toggles them)
+    "sway/language": {
+        "format": "󰌌 {short} {variant}",
+        "tooltip-format": "{long}"
     },
 
     // Network, volume and temperature come from ~/.local/bin/waybar-mod:

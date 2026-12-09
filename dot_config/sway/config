@@ -77,7 +77,8 @@ input * {
     xkb_rules evdev
     xkb_layout "us,us"
     xkb_variant ",intl"
-    xkb_options "caps:swapescape,grp:win_space_toggle"
+    # Ctrl+Space toggles us / us-intl, as on Omarchy (hypr/input.lua)
+    xkb_options "caps:swapescape,grp:ctrl_space_toggle"
 }
 input type:touchpad {
     dwt enabled
