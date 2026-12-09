@@ -44,7 +44,7 @@ output eDP-1 scale 1.2
 #
 # Portals and other D-Bus activated services start from the bus daemon,
 # which predates sway: hand them the Wayland environment first.
-exec dbus-update-activation-environment WAYLAND_DISPLAY SWAYSOCK DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+exec dbus-update-activation-environment WAYLAND_DISPLAY SWAYSOCK DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE GTK_IM_MODULE
 exec mako
 # WirePlumber is started by pipewire itself (pipewire.conf.d)
 exec pipewire

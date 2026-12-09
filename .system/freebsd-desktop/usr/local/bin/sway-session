@@ -12,6 +12,11 @@ export XDG_SESSION_DESKTOP=sway
 export XDG_SESSION_TYPE=wayland
 export MOZ_ENABLE_WAYLAND=1
 export QT_QPA_PLATFORM='wayland;xcb'
+# GTK's default "wayland" input method hands composition to the
+# compositor (text-input-v3); with no input method running under Sway,
+# dead keys (us intl) then produce the bare letter.  The simple one
+# composes in the app, with ~/.XCompose.
+export GTK_IM_MODULE=gtk-im-context-simple
 
 case ":$PATH:" in
 *":$HOME/.local/bin:"*) ;;
