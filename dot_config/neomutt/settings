@@ -104,4 +104,5 @@ set crypt_reply_sign = no
 set crypt_reply_encrypt = yes
 set crypt_verify_sig = yes
 set crypt_opportunistic_encrypt = no
-set autocrypt = no
+# Only in builds with autocrypt (FreeBSD's package has none)
+ifdef autocrypt 'set autocrypt = no'
