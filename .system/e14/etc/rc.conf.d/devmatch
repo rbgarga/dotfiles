@@ -1,3 +1,4 @@
-# if_iwx also matches the AX201 and would race iwlwifi for it, breaking
-# wlans_iwlwifi0.
-devmatch_blocklist="if_iwx"
+# The AX201 is driven by the native if_iwx.  The LinuxKPI if_iwlwifi also
+# matches it and would race if_iwx for it, breaking wlans_iwx0.  Both use
+# the firmware from wifi-firmware-iwlwifi-kmod-22000 in /boot/firmware.
+devmatch_blocklist="if_iwlwifi"
