@@ -1,0 +1,35 @@
+#!/bin/sh
+# Restart the headroom proxy; run every Sunday by launchd
+# (org.rbgarga.headroom-restart). The long-running proxy keeps growing
+# its memory, and runner.log is never rotated, so the previous log is
+# kept as runner.log.0.
+#
+# The deployment is a launchd "task" (com.headroom.default runs
+# `headroom install agent ensure` every 5 minutes), for which
+# `headroom install restart` is refused: stop the proxy and kick the
+# ensure job so a new one starts right away.
+set -eu
+
+deploy=$HOME/.headroom/deploy/default
+label=com.headroom.default
+
+echo "$(date '+%F %T') restarting headroom"
+
+# Rotate first: the old proxy keeps writing to its open descriptor and
+# the new runner reopens runner.log by path
+if [ -f "$deploy/runner.log" ]; then
+	mv -f "$deploy/runner.log" "$deploy/runner.log.0"
+fi
+
+# Stop the proxy only if runner.pid still points at it
+pid=$(cat "$deploy/runner.pid" 2>/dev/null || true)
+if [ -n "$pid" ] && ps -o command= -p "$pid" | grep -q 'headroom.cli proxy'; then
+	kill "$pid"
+	i=0
+	while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 30 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+fi
+
+launchctl kickstart "gui/$(id -u)/${label}"

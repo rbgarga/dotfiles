@@ -66,6 +66,7 @@ docs
 
 {{ if ne .chezmoi.os "darwin" }}
 Library
+.local/bin/headroom-restart
 .config/kitty
 .local/share/raycast
 {{ end }}

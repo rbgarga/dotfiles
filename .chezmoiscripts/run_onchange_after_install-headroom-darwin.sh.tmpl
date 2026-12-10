@@ -1,0 +1,28 @@
+{{- if eq .chezmoi.os "darwin" -}}
+#!/bin/sh
+# onchange: {{ includeTemplate "Library/LaunchAgents/org.rbgarga.headroom-restart.plist.tmpl" . | sha256sum }}
+# Install headroom (the proxy the agent aliases in prezto's zshrc go
+# through), deploy its launchd-supervised proxy once, and (re)load the
+# agent that restarts the proxy every Sunday. launchd keeps running the
+# old definition until it is booted out.
+set -e
+
+headroom=$HOME/.local/bin/headroom
+
+if [ ! -x "$headroom" ]; then
+    pipx install headroom-ai
+fi
+
+# The deployment adds the com.headroom.default agent (which keeps the
+# proxy up) and its env block to the shell rc files
+if [ ! -f "$HOME/.headroom/deploy/default/manifest.json" ]; then
+    "$headroom" install apply --preset persistent-task --mode cache \
+        --no-telemetry
+fi
+
+label=org.rbgarga.headroom-restart
+domain=gui/$(id -u)
+
+launchctl bootout "${domain}/${label}" 2>/dev/null || true
+launchctl bootstrap "${domain}" "$HOME/Library/LaunchAgents/${label}.plist"
+{{- end -}}

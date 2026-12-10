@@ -245,3 +245,11 @@ API rate limits). After an intentional `:Lazy sync` in nvim, run
   the runbook has the safe order). The sync runs every 5 minutes: launchd
   on macOS, a systemd user timer (`mail-sync.timer`) on Linux desktops, a
   managed crontab block on FreeBSD desktops
+- headroom (macOS) — the token-saving proxy the agent aliases in prezto's
+  zshrc go through. `run_onchange_after_install-headroom-darwin.sh`
+  installs it with pipx and deploys its proxy once (`headroom install
+  apply`, which adds the `com.headroom.default` agent and an env block
+  to the shell rc files). `org.rbgarga.headroom-restart` restarts the
+  proxy every Sunday at 04:00 (`~/.local/bin/headroom-restart`) to
+  release the memory it accumulates, keeping the previous `runner.log`
+  as `runner.log.0`; log in `~/Library/Logs/headroom-restart.log`
