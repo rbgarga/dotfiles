@@ -34,6 +34,9 @@ output * bg ~/.wallpaper.jpg fill
 # as long as no XWayland client runs (those would be blurry).
 output eDP-1 scale 1.2
 #
+# External display
+output DP-1 scale 1.5
+#
 # Example configuration:
 #
 #   output HDMI-A-1 resolution 1920x1080 position 1920,0
