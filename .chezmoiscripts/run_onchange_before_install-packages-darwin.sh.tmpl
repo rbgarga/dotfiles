@@ -1,19 +1,24 @@
 {{- if eq .chezmoi.os "darwin" -}}
 #!/bin/sh
-# onchange: {{ includeTemplate ".brew-packages" . | sha256sum }}
+# onchange: {{ includeTemplate ".Brewfile" . | sha256sum }}
+# Install Homebrew when missing (it also installs the Xcode Command Line
+# Tools), then everything in .Brewfile. Packages are only added, never
+# upgraded or removed.
 set -e
 
-if ! command -v brew >/dev/null 2>&1; then
-    echo "ERROR: Homebrew is not installed - see https://brew.sh" >&2
-    exit 1
-fi
-if ! xcode-select -p >/dev/null 2>&1; then
-    echo "ERROR: Xcode Command Line Tools missing - run: xcode-select --install" >&2
-    exit 1
+brew=/opt/homebrew/bin/brew
+
+if [ ! -x "$brew" ]; then
+    echo "Installing Homebrew; sudo asks for the password once"
+    sudo -v
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL \
+        https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
 
-export HOMEBREW_NO_INSTALL_UPGRADE=1
+eval "$("$brew" shellenv)"
 export HOMEBREW_NO_AUTO_UPDATE=1
 
-brew install{{ range $pkg := splitList "\n" (includeTemplate ".brew-packages" .) }}{{ if $pkg }} {{ $pkg }}{{ end }}{{ end }}
+brew bundle install --no-upgrade --file=- <<'BREWFILE'
+{{ includeTemplate ".Brewfile" . }}
+BREWFILE
 {{- end -}}

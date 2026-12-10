@@ -22,6 +22,19 @@ doas apk update
 doas apk add chezmoi git
 ```
 
+On a new Mac, first add its `LocalHostName` (`scutil --get
+LocalHostName`) as `desktop` to the profile map (see Profiles below) and
+install the Xcode Command Line Tools, so `git` works for the clone:
+
+```sh
+xcode-select --install
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" \
+    init --apply https://github.com/rbgarga/dotfiles.git
+```
+
+The first apply installs Homebrew (asking for the sudo password) and
+everything in `.Brewfile`, casks included.
+
 1. Install chezmoi, then:
 
 ```sh
@@ -162,8 +175,13 @@ keys (`ssh-add -h`).
 `chezmoi apply` installs the LazyVim toolchain automatically (hashed
 `run_onchange` scripts — they run only when the package list changes):
 
-- **macOS**: Homebrew (`brew install` from `.brew-packages`). Errors with
-  instructions if brew or the Xcode CLT are missing.
+- **macOS**: Homebrew, installed by the script when missing, then
+  `brew bundle` from `.Brewfile` (a template: the mail tools and the
+  casks are desktop only). The Brewfile also holds every other formula,
+  tap and cask the Mac uses, so it is the full package list; packages
+  are only added, never upgraded or removed. To see what is installed
+  but not listed: `chezmoi execute-template < .Brewfile | brew bundle
+  cleanup --file=-`.
 - **FreeBSD**: `pkg install` from `.pkg-packages`; an entry may be
   `name:repository` to pin the repository (`drm-612-kmod` from
   `FreeBSD-ports-kmods`, the nodebug kernel from `FreeBSD-base`). `hadolint` is not

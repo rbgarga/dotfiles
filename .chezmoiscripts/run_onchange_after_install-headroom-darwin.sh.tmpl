@@ -7,6 +7,10 @@
 # old definition until it is booted out.
 set -e
 
+# chezmoi runs this without the login shell PATH (a new Mac has just
+# installed Homebrew in the before script)
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
 headroom=$HOME/.local/bin/headroom
 
 if [ ! -x "$headroom" ]; then
