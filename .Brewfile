@@ -18,6 +18,9 @@ brew "lazygit"
 brew "node"
 brew "go"
 brew "python@3.15"
+# headroom runs on 3.14: onnxruntime, which its proxy needs, has no
+# 3.15 build yet
+brew "python@3.14"
 brew "pipx"
 brew "php"
 brew "cmake"

@@ -13,8 +13,10 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 
 headroom=$HOME/.local/bin/headroom
 
+# On python@3.14 from .Brewfile: onnxruntime, which the proxy extra
+# needs, has no build for newer Pythons yet
 if [ ! -x "$headroom" ]; then
-    pipx install headroom-ai
+    pipx install --python python3.14 "headroom-ai[proxy]"
 fi
 
 # The deployment adds the com.headroom.default agent (which keeps the
