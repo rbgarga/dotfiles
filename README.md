@@ -120,8 +120,9 @@ Besides the user files, chezmoi manages the system:
   `/var/db/chezmoi-system.manifest`).
 - The same script handles what is not a whole file: groups video, audio,
   operator and u2f (FIDO2 keys for WebAuthn), ly in `/etc/gettytab` and
-  `/etc/ttys`, `/etc/malloc.conf`, ZFS autotrim, and the keys moved out
-  of `/etc/rc.conf`.
+  `/etc/ttys`, `/etc/malloc.conf`, ZFS autotrim, the keys moved out of
+  `/etc/rc.conf`, and handing the installer's `/etc/resolv.conf` over to
+  resolvconf, which otherwise never updates it.
 - Kernel, module, network and tty changes are never applied live, so an
   apply over ssh does not drop the session: the script says when a reboot
   is needed.
