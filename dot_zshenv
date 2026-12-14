@@ -1,0 +1,15 @@
+# ~/.zshenv - adopt the desktop session's ssh-agent, then prezto's zshenv.
+#
+# Shells outside the graphical session (ssh logins, cron, ...) have no
+# SSH_AUTH_SOCK, so prezto's ssh module would start a second agent, ask
+# for the key passphrase again and repoint its persistent socket link at
+# that agent.  Use the session's agent instead when one is running: on
+# FreeBSD, sway-session starts it on $XDG_RUNTIME_DIR/ssh-agent.sock
+# (/var/run/xdg/<user>; ssh logins do not get XDG_RUNTIME_DIR).
+if [[ ! -S "$SSH_AUTH_SOCK" ]]; then
+  _sess_sock="${XDG_RUNTIME_DIR:-/var/run/xdg/$USERNAME}/ssh-agent.sock"
+  [[ -S "$_sess_sock" ]] && export SSH_AUTH_SOCK="$_sess_sock"
+  unset _sess_sock
+fi
+
+source "${ZDOTDIR:-$HOME}/.zprezto/runcoms/zshenv"

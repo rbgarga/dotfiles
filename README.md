@@ -42,8 +42,11 @@ chezmoi init --apply git@github.com:rbgarga/dotfiles.git
 ```
 
 chezmoi clones prezto (`rbgarga/prezto`) into `~/.zprezto` and links the
-runcoms (`zshrc`, `zshenv`, `zprofile`, `zpreztorc`, `zlogin`, `zlogout`)
-into `$HOME`.
+runcoms (`zshrc`, `zprofile`, `zpreztorc`, `zlogout`) into `$HOME`.
+`~/.zshenv` and `~/.zlogin` are small files of this repo that source
+prezto's ones: `.zshenv` first points `SSH_AUTH_SOCK` at the desktop
+session's agent in shells outside the session (ssh logins), so prezto
+does not start another one; `.zlogin` attaches ssh logins to tmux.
 
 2. Open `nvim` once; `lazy.nvim` bootstraps itself and installs plugins.
 

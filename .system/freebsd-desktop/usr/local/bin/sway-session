@@ -23,7 +23,15 @@ case ":$PATH:" in
 *) PATH=$HOME/.local/bin:$PATH; export PATH ;;
 esac
 
-dbus-run-session -- ssh-agent sway
+# The agent listens on a fixed path in the runtime directory, so shells
+# outside the session (ssh logins, see ~/.zshenv) use it too instead of
+# starting another agent and asking for the passphrase again
+agent_sock=
+if [ -n "$XDG_RUNTIME_DIR" ] && [ -d "$XDG_RUNTIME_DIR" ]; then
+	agent_sock=$XDG_RUNTIME_DIR/ssh-agent.sock
+	rm -f "$agent_sock"
+fi
+dbus-run-session -- ssh-agent ${agent_sock:+-a "$agent_sock"} sway
 status=$?
 
 # Sway does not stop what it started when it exits: PipeWire and
