@@ -69,6 +69,7 @@ Library
 .local/bin/headroom-restart
 .config/kitty
 .local/share/raycast
+.local/share/terminal
 {{ end }}
 
 # Mail (neomutt, mbsync, msmtp, notmuch, nntp-sync): desktops only
