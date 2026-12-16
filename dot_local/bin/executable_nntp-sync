@@ -31,7 +31,9 @@
 # history (delivered read, also when a first run is interrupted).
 #
 # Connects to news.gmane.io:119, with STARTTLS when the server offers it
-# (needs IO::Socket::SSL), plain otherwise.  No authentication.
+# (needs IO::Socket::SSL), plain otherwise.  No authentication.  A
+# server silent for 2 minutes fails the group, and the next one is tried
+# over a new connection.
 #
 # Exit status: 0 success, 1 a group or the connection failed, 2 usage or
 # groups file error, 3 another nntp-sync is running.
@@ -48,6 +50,7 @@ use File::Basename qw(basename);
 use File::Path qw(make_path);
 use Getopt::Long qw(:config no_ignore_case);
 use Net::NNTP;
+use Socket qw(SOL_SOCKET SO_RCVTIMEO SO_SNDTIMEO);
 use Sys::Hostname qw(hostname);
 use Time::HiRes ();
 use Time::Local qw(timegm);
@@ -65,6 +68,9 @@ my $lock_dir = "$state_dir/lock";
 # Overview articles fetched per request while probing dates
 my $window = 200;
 
+# Seconds the server may stay silent before the connection is dropped
+my $timeout = 120;
+
 my $verbose = 0;
 my @backfill;
 
@@ -76,6 +82,13 @@ sub usage {
 
 sub note { print STDERR "$prog: @_\n" if $verbose }
 sub warning { print STDERR "$prog: @_\n" }
+
+# The server's reply to the last command, for an error message
+sub failure {
+	my ($nntp) = @_;
+	my $msg = ($nntp->message // '') =~ s/\s+$//r;
+	return $msg ne '' ? $msg : 'connection lost or timed out';
+}
 
 GetOptions(
 	'v|verbose' => \$verbose,
@@ -226,7 +239,7 @@ sub probe {
 		my $end = $n + $window - 1;
 		$end = $last if $end > $last;
 		my $over = $nntp->xover([$n, $end])
-		    or die "OVER $n-$end failed: " . $nntp->message;
+		    or die "OVER $n-$end failed: " . failure($nntp) . "\n";
 		for my $num (sort { $a <=> $b } keys %$over) {
 			my $t = parse_date($over->{$num}[2]);
 			return ($num, $t) if defined $t;
@@ -302,7 +315,7 @@ sub fetch {
 					$skip{$num} = 1 if ($over->{$num}[0] // '') =~ $g->{skip};
 				}
 			} elsif (($nntp->code // 0) != 420 && ($nntp->code // 0) != 423) {
-				die "OVER $lo-$hi failed: " . ($nntp->message // '') . "\n";
+				die "OVER $lo-$hi failed: " . failure($nntp) . "\n";
 			}
 		}
 		for my $n ($lo .. $hi) {
@@ -313,7 +326,7 @@ sub fetch {
 				$count++;
 				note("$g->{short}: $count articles") if $count % 500 == 0;
 			} elsif (($nntp->code // 0) != 423 && ($nntp->code // 0) != 430) {
-				die "ARTICLE $n failed: " . ($nntp->message // '') . "\n";
+				die "ARTICLE $n failed: " . failure($nntp) . "\n";
 			}
 			$progress->($n) if $progress;
 		}
@@ -326,7 +339,7 @@ sub fetch {
 sub sync_group {
 	my ($nntp, $g, $backfill_days) = @_;
 	my (undef, $sfirst, $slast) = $nntp->group($g->{name})
-	    or die "GROUP failed: " . ($nntp->message // '') . "\n";
+	    or die "GROUP failed: " . failure($nntp) . "\n";
 	my ($first, $last, $hist) = read_state($g);
 
 	if (defined $backfill_days) {
@@ -365,8 +378,17 @@ sub sync_group {
 }
 
 sub connect_server {
-	my $nntp = Net::NNTP->new($server, Port => 119, Timeout => 120)
+	my $nntp = Net::NNTP->new($server, Port => 119, Timeout => $timeout)
 	    or die "cannot connect to $server: $@\n";
+	# Net::NNTP's Timeout only bounds the select() before each read.
+	# Over TLS the socket is readable as soon as part of a record
+	# arrives, and SSL_read then blocks for the rest: if the server goes
+	# silent there, nntp-sync waits forever.  A timeout on the socket
+	# itself makes that read fail too.
+	my $tv = pack('l!l!', $timeout, 0);
+	setsockopt($nntp, SOL_SOCKET, SO_RCVTIMEO, $tv)
+	    && setsockopt($nntp, SOL_SOCKET, SO_SNDTIMEO, $tv)
+	    or die "cannot set the timeout of the connection to $server: $!\n";
 	my @caps;
 	if ($nntp->command('CAPABILITIES')->response == Net::Cmd::CMD_INFO) {
 		@caps = @{$nntp->read_until_dot // []};
