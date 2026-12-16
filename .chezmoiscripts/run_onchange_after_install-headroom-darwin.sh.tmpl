@@ -20,10 +20,16 @@ if [ ! -x "$headroom" ]; then
 fi
 
 # The deployment adds the com.headroom.default agent (which keeps the
-# proxy up) and its env block to the shell rc files
+# proxy up) and its env block to the shell rc files.
+#
+# HEADROOM_SKIP_UPSTREAM_CHECK: /readyz otherwise probes
+# api.anthropic.com, and the agent stops a proxy that is not ready for
+# 15 seconds. A network outage or a stuck probe then takes down every
+# session going through the proxy, which would have survived on
+# retries.
 if [ ! -f "$HOME/.headroom/deploy/default/manifest.json" ]; then
     "$headroom" install apply --preset persistent-task --mode cache \
-        --no-telemetry
+        --no-telemetry --env HEADROOM_SKIP_UPSTREAM_CHECK=1
 fi
 
 label=org.rbgarga.headroom-restart
