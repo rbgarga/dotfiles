@@ -78,7 +78,11 @@
 	AAIBAAAAAAAAACoAAAAAAAAAAAAAAAAAAA3M
 	</data>
 	<key>Bell</key>
-	<false/>
+	<true/>
+	<key>BellBadge</key>
+	<true/>
+	<key>BellBounce</key>
+	<true/>
 	<key>BlinkText</key>
 	<false/>
 	<key>CommandString</key>
