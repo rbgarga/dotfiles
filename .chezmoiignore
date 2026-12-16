@@ -87,3 +87,9 @@ Library
 .local/share/raycast/neomutt.sh
 Library/LaunchAgents/org.rbgarga.mail-sync.plist
 {{ end }}
+
+# WeeChat runs only on garga-freebsd-dev (sec.conf and certs/ stay out of
+# git: they hold the encrypted passwords and the OFTC CertFP key)
+{{ if ne .chezmoi.hostname "garga-freebsd-dev" }}
+.config/weechat
+{{ end }}
