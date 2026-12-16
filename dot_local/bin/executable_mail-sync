@@ -16,7 +16,11 @@
 #
 # Run every 5 minutes by launchd on macOS (org.rbgarga.mail-sync, with -s)
 # and on demand from neomutt.  A second run while one is in progress
-# exits 0 right away.  Output and failures are logged, with a timestamp, to
+# exits 0 right away.  On a scheduled run, a step still going after 30
+# minutes is stopped (with timeout(1), from coreutils on macOS and
+# Linux), so a server or a database lock that never answers cannot hold
+# the lock and stop every later run; the next run resumes it.  A run by
+# hand, which may be the long first sync, has no limit.  Output and failures are logged, with a timestamp, to
 # ~/Library/Logs/mail-sync.log on macOS and ~/.local/state/mail-sync.log
 # elsewhere; past 1 MB the log is moved to mail-sync.log.0.
 
@@ -84,15 +88,37 @@ if [ -n "$(find "${log}" -size +1024k 2>/dev/null)" ]; then
 	mv -f "${log}" "${log}.0"
 fi
 
+# Seconds a step of a scheduled run may take: SIGTERM then, SIGKILL a
+# minute later
+step_limit=1800
+limit=
+if [ -n "${scheduled}" ]; then
+	if command -v timeout >/dev/null 2>&1; then
+		limit="timeout -k 60 ${step_limit}"
+	else
+		echo "$(date '+%Y-%m-%d %H:%M:%S') timeout(1) not found," \
+		    "steps run with no time limit" >> "${log}"
+	fi
+fi
+
 rc=0
 # Log a step only when it prints something or fails, so the log does not
-# grow with every quiet run
+# grow with every quiet run.  With -t the command, which cannot be a shell
+# function, gets the time limit of a scheduled run.
 run() {
-	out=$("$@" 2>&1)
+	tl=
+	if [ "$1" = -t ]; then
+		shift
+		tl=${limit}
+	fi
+	out=$(${tl} "$@" 2>&1)
 	status=$?
 	now=$(date '+%Y-%m-%d %H:%M:%S')
 	[ -z "${out}" ] || printf '%s\n' "${out}" | sed "s/^/${now} $1: /"
-	if [ ${status} -ne 0 ]; then
+	if [ -n "${tl}" ] && [ ${status} -eq 124 ]; then
+		echo "${now} $*: stopped after ${step_limit} seconds"
+		rc=1
+	elif [ ${status} -ne 0 ]; then
 		echo "${now} $*: failed (exit ${status})"
 		rc=1
 	fi
@@ -122,13 +148,13 @@ prune_lists() {
 
 {
 	if [ -n "${account}" ]; then
-		run mbsync -q "${account}"
+		run -t mbsync -q "${account}"
 	else
-		run mbsync -q -a
-		run nntp-sync
+		run -t mbsync -q -a
+		run -t nntp-sync
 		run prune_lists
 	fi
-	run notmuch new --quiet
+	run -t notmuch new --quiet
 } >> "${log}"
 
 exit ${rc}
