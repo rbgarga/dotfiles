@@ -1,4 +1,4 @@
-{{- if and (eq .chezmoi.os "linux") (or (eq .chezmoi.osRelease.id "arch") (eq .chezmoi.osRelease.id "omarchy") (contains "arch" (default "" .chezmoi.osRelease.idLike))) -}}
+{{- if and (eq .chezmoi.os "linux") (or (eq .chezmoi.osRelease.id "arch") (eq .chezmoi.osRelease.id "omarchy") (contains "arch" (get .chezmoi.osRelease "idLike"))) -}}
 #!/bin/sh
 # onchange: {{ includeTemplate ".pacman-packages" . | sha256sum }}
 set -e
