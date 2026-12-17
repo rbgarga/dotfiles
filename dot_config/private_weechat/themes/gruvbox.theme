@@ -1,7 +1,7 @@
 [info]
 name = "gruvbox"
 description = "Gruvbox dark: ANSI colors from the terminal palette, nearest 256-color entries for grays and orange"
-date = "2026-12-16"
+date = "2026-12-17"
 weechat = "4.10.4"
 
 [options]
@@ -14,11 +14,11 @@ buflist.format.hotlist_message = "${color:yellow}"
 buflist.format.hotlist_none = "${color:gray}"
 buflist.format.hotlist_private = "${color:lightgreen}"
 buflist.format.hotlist_separator = "${color:default},"
-buflist.format.indent = " "
+buflist.format.indent = ""
 buflist.format.lag = " ${color:darkgray}[${color:yellow}${lag}${color:darkgray}]"
 buflist.format.name = "${cutscr:+12,+,${name}}"
 buflist.format.nick_prefix = "${color_nick_prefix}${nick_prefix}"
-buflist.format.number = "${color:darkgray}${number}${if:${number_displayed}?.: }"
+buflist.format.number = "${color:darkgray}${number}${if:${number_displayed}?.: } "
 buflist.format.tls_version = " ${color:default}(${if:${tls_version}==TLS1.3?${color:green}:${if:${tls_version}==TLS1.2?${color:yellow}:${color:red}}}${translate:${tls_version}}${color:default})"
 exec.color.flag_finished = lightred
 exec.color.flag_running = lightgreen
