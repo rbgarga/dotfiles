@@ -78,10 +78,12 @@
 	AAIBAAAAAAAAACoAAAAAAAAAAAAAAAAAAA3M
 	</data>
 	<key>Bell</key>
-	<true/>
+	<false/>
 	<key>BellBadge</key>
 	<true/>
 	<key>BellBounce</key>
+	<true/>
+	<key>BellBounceCritical</key>
 	<true/>
 	<key>BlinkText</key>
 	<false/>
