@@ -36,6 +36,18 @@ color body            color10 default "^gpg: Good signature.*"
 color body            color9 default "^gpg: (BAD|Can't check) signature.*"
 color body            color11 default "^\\[-- .* --\\]$"
 
+# Diffs (dev-commits-*, patches), colored like git: the patterns do not
+# overlap.  A removed line leaves out "- text", so a bullet list in an
+# ordinary message is not red, at the cost of a removed line that
+# starts that way
+color body            color11 default "^commit [0-9a-f]{40}$"
+color body            bold color15 default "^diff (--git|-r|-u) .*"
+color body            color8 default "^index [0-9a-f]+\\.\\.[0-9a-f]+.*"
+color body            bold color15 default "^(---|\\+\\+\\+) .*"
+color body            color14 default "^@@ .* @@.*"
+color body            color10 default "^\\+([^+].*)?$"
+color body            color9 default "^-([^ -].*|  .*)?$"
+
 # Index: unread bold, flagged yellow, deleted red, replied to me aqua
 color index           color15 default "~A"
 color index_author    color15 default "~A"
