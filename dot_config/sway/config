@@ -263,7 +263,6 @@ bindsym Shift+Print exec grim -g "$(slurp)" - | wl-copy
 
 # Assign programs to specific workspace
 assign [app_id="term.neomutt"] workspace $ws4
-assign [app_id="thunderbird"] workspace $ws4
 assign [app_id="firefox"] workspace $ws5
 assign [app_id="term.weechat"] workspace $ws6
 assign [app_id="org.telegram.desktop"] workspace $ws6
