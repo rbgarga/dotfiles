@@ -1,0 +1,14 @@
+{{- if and (eq .chezmoi.os "darwin") .desktop -}}
+#!/bin/sh
+# Have launchd keep the tele daemon running from login: it holds the
+# Telegram account and notifies through macOS with no window open, and
+# the tele tab of kitty joins it. Only once the account is logged in
+# (run tele first on a new Mac); the service follows tele upgrades.
+set -e
+
+[ -f "$HOME/Library/LaunchAgents/io.github.sorokin-vladimir.tele.plist" ] && exit 0
+[ -f "$HOME/.local/state/tele/session.json" ] || exit 0
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+tele daemon install
+{{- end -}}

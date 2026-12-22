@@ -1,0 +1,12 @@
+{{/* chezmoi:modify-template */}}
+{{- /* tele writes config.yml itself (the settings overlay, keeping
+       comments), so only set the theme, and only when none is set: a
+       theme picked later is kept. The rest comes from tele's first run. */ -}}
+{{- $config := .chezmoi.stdin -}}
+{{- if not (regexMatch "(?m)^ui:" $config) -}}
+{{-   $config = printf "%sui:\n" $config -}}
+{{- end -}}
+{{- if not (regexMatch "(?m)^  theme:" $config) -}}
+{{-   $config = regexReplaceAll "(?m)^ui:\n" $config "ui:\n  theme: gruvbox # ~/.config/tele/themes/gruvbox.yml\n" -}}
+{{- end -}}
+{{ trimSuffix "\n" $config }}

@@ -247,6 +247,19 @@ API rate limits). After an intentional `:Lazy sync` in nvim, run
   (a new host can be seeded from another one instead of a first sync;
   the runbook has the safe order). The sync runs every 5 minutes: launchd
   on macOS, a managed crontab block on FreeBSD desktops
+- kitty (macOS desktops) — the terminal of neomutt, WeeChat (mosh to
+  its tmux session on garga-freebsd-dev) and tele (Telegram), in the
+  tabs mail, irc and telegram (`dot_config/kitty/startup.session`,
+  Cmd-1/2/3), so they are one app in the Dock and Cmd-Tab apart from
+  ghostty. A bell bounces the Dock icon and marks the tab with 🔔. The
+  Raycast commands Neomutt, WeeChat and Tele run `kitty-tab`, which
+  brings the tab to the front over kitty's remote control socket,
+  starting kitty (maximized on the MacBook display) or the program
+  again in its place when needed.
+  tele's daemon (`tele daemon install`, run by
+  `run_after_install-tele-daemon-darwin.sh` once the account is logged
+  in) holds the account and notifies through macOS with no window open;
+  its theme is the bundled Gruvbox Dark on kitty's transparent canvas
 - headroom (macOS) — the token-saving proxy the agent aliases in prezto's
   zshrc go through. `run_onchange_after_install-headroom-darwin.sh`
   installs it with pipx and deploys its proxy once (`headroom install

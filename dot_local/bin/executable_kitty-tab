@@ -1,0 +1,112 @@
+#!/bin/sh
+
+# kitty-tab mail|irc|telegram
+#
+# Bring kitty to the front on the tab of neomutt (mail), WeeChat (irc)
+# or tele (telegram), the tabs of ~/.config/kitty/startup.session.
+# kitty is started when it is not running, maximized on the MacBook
+# display, and a tab whose program was quit is opened again in its
+# place.
+
+set -u
+
+kitten=/Applications/kitty.app/Contents/MacOS/kitten
+session=$HOME/.config/kitty/startup.session
+
+# The tabs in their order, with the commands of startup.session
+order="mail irc telegram"
+command_of() {
+	case $1 in
+	mail) echo "exec neomutt" ;;
+	irc) echo "exec ~/.local/bin/weechat.sh" ;;
+	telegram) echo '{ sleep 1; kill -WINCH $$ } &! exec tele' ;;
+	*) return 1 ;;
+	esac
+}
+
+if [ $# -ne 1 ] || ! command=$(command_of "$1"); then
+	echo "usage: kitty-tab mail|irc|telegram" >&2
+	exit 64
+fi
+app=$1
+
+# kitty listens on $TMPDIR/kitty-rc-<pid> (listen_on in kitty.conf)
+socket() {
+	pid=$(pgrep -nx kitty) || return 1
+	path="${TMPDIR%/}/kitty-rc-${pid}"
+	[ -S "${path}" ] || return 1
+	echo "unix:${path}"
+}
+
+# Top left corner of the MacBook display in kitty's coordinates (from
+# the top left of the main display, y down), as XxY
+builtin_position() {
+	osascript -l JavaScript -e '
+	    ObjC.import("AppKit");
+	    ObjC.import("CoreGraphics");
+	    var screens = $.NSScreen.screens;
+	    var main = screens.objectAtIndex(0).frame;
+	    var pos = "";
+	    for (var i = 0; i < screens.count; i++) {
+	        var s = screens.objectAtIndex(i);
+	        var id = s.deviceDescription.objectForKey("NSScreenNumber")
+	            .unsignedIntValue;
+	        if ($.CGDisplayIsBuiltin(id)) {
+	            var f = s.frame;
+	            pos = Math.round(f.origin.x) + "x" +
+	                Math.round(main.size.height - f.origin.y - f.size.height);
+	        }
+	    }
+	    pos' 2>/dev/null
+}
+
+start_kitty() {
+	pos=$(builtin_position)
+	if [ -z "${pos}" ]; then
+		# Lid closed: wherever macOS puts it
+		open -a kitty
+		return
+	fi
+	start=${TMPDIR%/}/kitty-startup.session
+	{
+		echo "os_window_position ${pos}"
+		cat "${session}"
+	} >"${start}"
+	open -a kitty --args --session "${start}"
+}
+
+kc() {
+	"${kitten}" @ --to "${to}" "$@"
+}
+
+if ! to=$(socket); then
+	start_kitty
+	tries=0
+	until to=$(socket); do
+		tries=$((tries + 1))
+		if [ "${tries}" -ge 100 ]; then
+			echo "kitty-tab: no kitty socket after 10s" >&2
+			exit 1
+		fi
+		sleep 0.1
+	done
+fi
+
+if ! kc focus-tab --match "var:app=${app}" 2>/dev/null; then
+	# Open it after the closest tab before it still open, or first
+	before=
+	for a in ${order}; do
+		[ "${a}" = "${app}" ] && break
+		before="${a} ${before}"
+	done
+	location=first
+	for a in ${before}; do
+		if kc focus-tab --match "var:app=${a}" 2>/dev/null; then
+			location=after
+			break
+		fi
+	done
+	kc launch --type=tab --location="${location}" --tab-title "${app}" \
+	    --var "app=${app}" zsh -lic "${command}" >/dev/null
+fi
+open -a kitty

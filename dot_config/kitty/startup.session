@@ -1,0 +1,22 @@
+# kitty's startup session (see kitty.conf): one tab per program, each
+# through an interactive zsh for PATH and the tty settings. kitty-tab
+# finds a tab by its app variable, and keeps the same order and
+# commands: change both together. kitty-tab also puts the window on
+# the MacBook display; started from the Dock it opens where macOS puts
+# it, maximized as well.
+os_window_state maximized
+
+new_tab mail
+launch --var app=mail zsh -lic "exec neomutt"
+
+new_tab irc
+launch --var app=irc zsh -lic "exec ~/.local/bin/weechat.sh"
+
+# tele lays out its first screen wrong when it starts wider than about
+# 120 columns (chat names spill over the panes), until a resize: give
+# it one a second after it starts (SIGWINCH to the zsh that execs it;
+# &! keeps zsh from printing the job)
+new_tab telegram
+launch --var app=telegram zsh -lic "{ sleep 1; kill -WINCH $$ } &! exec tele"
+
+focus_tab 0

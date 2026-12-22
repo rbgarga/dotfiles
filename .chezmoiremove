@@ -3,3 +3,9 @@
 # Replaced by Waybar on FreeBSD desktops
 .config/i3status-config
 {{- end }}
+{{ if eq .chezmoi.os "darwin" -}}
+# WeeChat moved from Terminal.app to a tab of kitty, and kitty's
+# session from neomutt alone to startup.session
+.local/share/terminal
+.config/kitty/neomutt.session
+{{- end }}

@@ -56,8 +56,9 @@ docs
 Library
 .local/bin/headroom-restart
 .config/kitty
+.config/tele
+.local/bin/kitty-tab
 .local/share/raycast
-.local/share/terminal
 {{ end }}
 
 # Mail (neomutt, mbsync, msmtp, notmuch, nntp-sync): desktops only
@@ -72,9 +73,16 @@ Library
 .local/bin/mail-secret
 .local/bin/mail-sync
 .local/bin/nntp-sync
-.config/kitty
-.local/share/raycast/neomutt.sh
 Library/LaunchAgents/org.rbgarga.mail-sync.plist
+{{ end }}
+
+# kitty with neomutt, WeeChat and tele, and their Raycast commands:
+# desktops only (macOS, above)
+{{ if not (default false .desktop) }}
+.config/kitty
+.config/tele
+.local/bin/kitty-tab
+.local/share/raycast
 {{ end }}
 
 # WeeChat runs only on garga-freebsd-dev (sec.conf and certs/ stay out of

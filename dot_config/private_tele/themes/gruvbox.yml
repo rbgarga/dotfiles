@@ -1,0 +1,5 @@
+# tele theme: the bundled Gruvbox Dark (medium, the palette of kitty,
+# ghostty and nvim), but leaving the canvas to kitty, so the tab keeps
+# its transparency and blur like the neomutt and WeeChat ones
+base: gruvbox-dark
+background: none

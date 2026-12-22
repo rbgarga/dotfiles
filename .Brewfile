@@ -92,6 +92,9 @@ brew "w3m"
 brew "urlscan"
 brew "openvi"
 
+# Telegram in a tab of kitty, held by its daemon
+brew "tele"
+
 # Apps
 cask "claude"
 cask "claude-code"

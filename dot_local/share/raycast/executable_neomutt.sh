@@ -10,6 +10,5 @@
 # @raycast.packageName Mail
 # @raycast.description Bring neomutt to the front, or start it
 
-# kitty runs neomutt alone (see ~/.config/kitty/kitty.conf): opening it
-# starts neomutt, or brings the running one to the front.
-open -a kitty
+# neomutt has the mail tab of kitty (see ~/.config/kitty/kitty.conf)
+exec "$HOME/.local/bin/kitty-tab" mail
