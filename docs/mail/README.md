@@ -30,8 +30,8 @@ In the Google account of Personal and FreeBSD:
 - 2-Step Verification on, then create an app password ("Mail", one per
   account).
 
-Work allows no app passwords and logs in with OAuth2 instead (see
-section 3 and [adr/0003](adr/0003-work-oauth2-thunderbird-client.md)).
+Work, a Google Workspace account, logs in with OAuth2 instead (see
+section 3 and [adr/0003](adr/0003-work-oauth2-own-client.md)).
 
 In Gmail settings, "Forwarding and POP/IMAP":
 
@@ -54,13 +54,13 @@ Drafts and every label in `.chezmoidata/mail.yaml`.
 | `personal` | app password of rbgarga@gmail.com |
 | `freebsd-gmail` | app password of garga.bsd@gmail.com |
 | `freebsd-smtp` | password of the `garga/mail` principal |
-| `work-oauth-client` | Thunderbird's OAuth2 client: `<client id> <client secret>` |
+| `work-oauth-client` | Work's OAuth2 client: `<client id> <client secret>` |
 | `work-oauth-refresh` | OAuth2 refresh token of garga@netgate.com, stored by `mail-oauth2 --authorize work` |
 
-Work has no password here. `work-oauth-client` is not one: it is
-Thunderbird's OAuth2 client id and secret (section 3), which identify
-the application, not the user, and which mail-oauth2 sends to Google
-with every token request. They are public, but kept out of this repo.
+Work has no password here. `work-oauth-client` is not one: it is the
+OAuth2 client id and secret (section 3), which identify the
+application, not the user, and which mail-oauth2 sends to Google with
+every token request. They are kept out of this repo.
 The account's password is only typed in the browser, during
 `mail-oauth2 --authorize work`, and never reaches mail-oauth2.
 
@@ -86,22 +86,45 @@ mkdir -p ~/.config/mail/secrets && chmod 700 ~/.config/mail/secrets
 
 ## 3. Work: OAuth2
 
-Work uses Thunderbird's OAuth2 client, which Netgate already allows. Its
-id and secret are the Google entry (`accounts.google.com`) of
-`OAuth2Providers.sys.mjs` in Thunderbird's source
-(`comm/mailnews/base/src/`, on searchfox.org); store them, separated by
-a space, as `work-oauth-client` (above). Then log in once in the
-browser, which stores the refresh token:
+Work uses an OAuth2 client of its own, in a GCP project of the
+Workspace's organization. It costs nothing and needs no billing
+account. Logged into console.cloud.google.com with the Work account:
+
+1. New project, under the Workspace's organization, with no billing
+   account. Not a shared project of a team, where the user usually
+   has no right to create clients.
+2. In that project, Google Auth Platform, Get started: any app name,
+   the Work address as support and contact email, Audience
+   **Internal**. Leave logo and domains empty (a logo asks for
+   verification). Optionally add the `https://mail.google.com/` scope
+   in Data Access, the one mail-oauth2 asks for.
+3. Clients, Create client: type **Desktop app** (it accepts the
+   loopback redirect of mail-oauth2), any name.
+
+Store its id and secret, separated by a space, as `work-oauth-client`
+(above). Then log in once in the browser, which stores the refresh
+token:
 
 ```sh
 mail-oauth2 --authorize work
 mail-oauth2 work >/dev/null && echo ok
 ```
 
+A machine without a browser (e14) takes both secrets from one that
+has them instead of `--authorize`; the same refresh token works on
+both:
+
+```sh
+for s in work-oauth-client work-oauth-refresh; do
+	mail-secret "$s" | ssh e14 "~/.local/bin/mail-secret -w $s"
+done
+```
+
 `mail-oauth2 work` prints an access token, refreshed when it is about to
 expire. If Google revokes the refresh token (password change, access
 removed in the Google account), mbsync and msmtp fail with a message
-telling to run `--authorize` again.
+telling to run `--authorize` again. After changing `work-oauth-client`,
+remove `~/.cache/mail-oauth2/work`, an access token of the old client.
 
 On macOS, mbsync finds the XOAUTH2 plugin only with `SASL_PATH` set;
 `mail-sync` sets it, a by-hand `mbsync` of Work needs
@@ -285,8 +308,8 @@ Before relying on them:
 2. Delete from INBOX and from a label (a new file in the local Trash)
    should trash the message in Gmail; Unlabel (the label's file
    removed) should only remove the label.
-3. Netgate accepts Thunderbird's client for IMAP and SMTP, and the
-   Work refresh token still works a week after `--authorize`.
+3. The Work refresh token still works a week after `--authorize` (an
+   Internal app's tokens should not expire).
 4. `garga/mail` exists and can send; the received message carries
    `Authenticated sender: garga/mail`.
 
@@ -304,8 +327,9 @@ Before relying on them:
 - **Spotlight**: `~/Mail/.metadata_never_index` may be ignored by
   recent macOS; if `mds` indexes `~/Mail`, add it to Spotlight's
   privacy list in System Settings.
-- **Work's OAuth2 client** is Thunderbird's: if Mozilla rotates it,
-  update `work-oauth-client` and run `mail-oauth2 --authorize work`
+- **Work's OAuth2 client** lives in the user's GCP project: deleting
+  the project or the client, or an admin blocking it, stops Work until
+  a new client is stored and `mail-oauth2 --authorize work` is run
   again.
 - **FreeBSD (e14)**: `mail-sync -s` runs every 5 minutes from the
   user's crontab, in a block chezmoi manages. The neomutt package is
@@ -313,4 +337,3 @@ Before relying on them:
   XOAUTH2 needs; a custom build must keep both.
 - **GPG**: the key `39BE8FC7125C657A` is expired; signing needs a renewed
   key.
-- **Thunderbird** keeps working in parallel on the same accounts.

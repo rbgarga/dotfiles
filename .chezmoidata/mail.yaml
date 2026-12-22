@@ -37,7 +37,7 @@ mail:
     - name: work
       title: Work
       login: garga@netgate.com
-      # Netgate's Workspace allows no app passwords
+      # OAuth2 (XOAUTH2) instead of an app password
       oauth2: true
       labels:
         - gitlab
