@@ -24,16 +24,3 @@ taplo-cli
 tree-sitter-cli
 unzip
 zsh
-{{ if .desktop -}}
-neomutt
-isync
-msmtp
-notmuch
-w3m
-urlscan
-perl-io-socket-ssl
-autoconf
-automake
-libtool
-ttf-meslo-nerd
-{{ end -}}

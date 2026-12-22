@@ -76,27 +76,8 @@ re-evaluate it.
 installed (e.g. Sway, Waybar, mako and fuzzel only on FreeBSD desktop
 hosts, XCompose/login_conf only on FreeBSD).
 
-**Omarchy** (`tp`): a desktop-profile host that also sets the `omarchy`
-flag (the `$omarchy` list in `.chezmoi.toml.tmpl`), which enables
-`~/.config/hypr` and `~/.config/omarchy`; other hosts drop a stray
-`~/.config/omarchy/shell.json` stub on every apply. Omarchy's Hyprland config is Lua and loads
-`~/.config/hypr/input.lua` after its defaults as the user's override file,
-so that is the only file managed: keyboard layouts (us + us-intl,
-ctrl+space toggle, caps/esc swap) and touchpad settings, ported from the
-input section of the Sway config. Everything not set there keeps Omarchy's
-default.
-
-Other Omarchy adjustments (all gated on the `omarchy` flag unless noted):
-`hypr/looknfeel.lua` removes the gaps between windows; `hypr/monitors.lua`
-sets the monitor scale (1.0 on the 14" 1080p panel of `tp`);
-`omarchy/modify_shell.json` is a `modify_` script (needs `jq`) that only
-forces the bar to the top of the screen and leaves the rest of Omarchy's
-`shell.json` alone; `.chezmoiremove` deletes the Omarchy files that override
-the managed config (its `~/.config/tmux/tmux.conf`, which tmux loads after
-`~/.tmux.conf`, and its nvim theme/transparency specs) and Omarchy's theme
-menu puts them back, so re-run `chezmoi apply` after using it. The ghostty
-config is a template: a smaller font on Linux and the macOS-only tweaks and
-keybinds stay on the mac. Desktops install `ttf-meslo-nerd` for the font.
+The ghostty config is a template: a smaller font on FreeBSD, and the
+macOS-only tweaks and keybinds stay on the mac.
 
 **FreeBSD desktop** (`e14`): Sway started by `ly` on ttyv1 (Alt-F2,
 session "Sway (session)", which adds a D-Bus session bus for the portals
@@ -265,8 +246,7 @@ API rate limits). After an intentional `:Lazy sync` in nvim, run
   ADRs next to it
   (a new host can be seeded from another one instead of a first sync;
   the runbook has the safe order). The sync runs every 5 minutes: launchd
-  on macOS, a systemd user timer (`mail-sync.timer`) on Linux desktops, a
-  managed crontab block on FreeBSD desktops
+  on macOS, a managed crontab block on FreeBSD desktops
 - headroom (macOS) — the token-saving proxy the agent aliases in prezto's
   zshrc go through. `run_onchange_after_install-headroom-darwin.sh`
   installs it with pipx and deploys its proxy once (`headroom install

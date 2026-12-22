@@ -12,7 +12,7 @@ for three Gmail accounts and a set of gmane lists. The words used here
 | notmuch | `~/.config/notmuch/default/config` | index of all of `~/Mail` |
 | msmtp | `~/.config/msmtp/config` | sending, account picked by From |
 | neomutt | `~/.config/neomutt/` | reading and writing |
-| mail-sync | launchd `org.rbgarga.mail-sync` (macOS), systemd timer (Linux), crontab (FreeBSD) | mbsync, nntp-sync, notmuch new every 5 minutes |
+| mail-sync | launchd `org.rbgarga.mail-sync` (macOS), crontab (FreeBSD) | mbsync, nntp-sync, notmuch new every 5 minutes |
 | mail-secret | Keychain / `~/.config/mail/secrets` | passwords and OAuth2 secrets |
 | mail-oauth2 | `~/.cache/mail-oauth2` | Work's OAuth2 access tokens for mbsync and msmtp |
 | xoauth2 SASL plugin | `~/.local/lib/sasl2` (macOS) | lets mbsync log into Work with OAuth2 |

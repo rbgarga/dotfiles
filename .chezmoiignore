@@ -26,8 +26,7 @@ docs
 .local/bin/launcher.sh
 {{ end }}
 
-# Sway desktop components and helpers: FreeBSD desktops only (Omarchy
-# brings its own)
+# Sway desktop components and helpers: FreeBSD desktops only
 {{ if or (ne .chezmoi.os "freebsd") (not (default false .desktop)) }}
 .config/waybar
 .config/mako
@@ -51,17 +50,6 @@ docs
 .codex
 .omp
 .local/bin/redmine-get
-{{ end }}
-
-# systemd user units (mail-sync timer): Linux desktops only
-{{ if or (ne .chezmoi.os "linux") (not (default false .desktop)) }}
-.config/systemd
-{{ end }}
-
-# Omarchy (Hyprland) hosts only
-{{ if not (default false .omarchy) }}
-.config/hypr
-.config/omarchy
 {{ end }}
 
 {{ if ne .chezmoi.os "darwin" }}

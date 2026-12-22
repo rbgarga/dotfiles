@@ -80,7 +80,7 @@ input * {
     xkb_rules evdev
     xkb_layout "us,us"
     xkb_variant ",intl"
-    # Ctrl+Space toggles us / us-intl, as on Omarchy (hypr/input.lua)
+    # Ctrl+Space toggles us / us-intl
     xkb_options "caps:swapescape,grp:ctrl_space_toggle"
 }
 input type:touchpad {

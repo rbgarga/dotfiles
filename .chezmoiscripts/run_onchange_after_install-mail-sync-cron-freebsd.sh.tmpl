@@ -1,7 +1,7 @@
 {{- if and (eq .chezmoi.os "freebsd") .desktop -}}
 #!/bin/sh
 # Run mail-sync every 5 minutes from the user's crontab, the FreeBSD
-# counterpart of the launchd agent and the systemd timer.  With -s it does
+# counterpart of the launchd agent.  With -s it does
 # nothing until ~/Mail/.notmuch exists, which on a host seeded from another
 # one is only created once the copied mail is checked (docs/mail/README.md),
 # so no sync ever runs on half-copied state.  Only the lines between the
