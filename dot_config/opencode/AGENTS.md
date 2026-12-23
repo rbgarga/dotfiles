@@ -35,6 +35,29 @@
   only a ticket number is given and the server is not clear from the
   context, ask the user.
 
+## Writing
+
+- Always use the `humanizer` skill on any prose written for the user or
+  for others: MR/PR titles and descriptions, review comments, ticket
+  comments, emails, docs, and long chat replies. Commit messages too,
+  while keeping the Git rules above (English, 72 columns).
+
+## Code comments
+
+- Do not comment code by default. Most code needs no comment: clear
+  names and structure must carry the meaning.
+- Add a comment only when the code cannot explain itself: a non-obvious
+  reason for a choice, a workaround for an external bug (with a
+  reference), a hidden constraint or invariant, or a subtle trap for
+  whoever changes it next.
+- Comments explain why, never what. Do not restate the code, narrate
+  steps, label sections, or describe the change being made (that
+  belongs in the commit message).
+- Keep each comment short and next to the line it is about.
+- Do not add docstrings or header comments unless the project's
+  conventions require them.
+- Leave existing comments alone unless the change makes them wrong.
+
 ## Misc
 
 - My local shell on macbook and almost all dev machines is zsh, take it into
