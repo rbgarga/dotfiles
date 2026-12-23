@@ -25,8 +25,12 @@
 # fetches the last <days> days,
 # found by a binary search on the overview dates, into cur/ marked read.
 # Later runs fetch only the new articles, into new/.  Cross-posts are
-# stored in each group; notmuch merges them by Message-ID.  The state of
-# each group is kept in ~/.local/state/nntp-sync/<short name>: the first
+# stored in each group; notmuch merges them by Message-ID.  gmane gives
+# the second copy of a cross-post a Message-ID of its own,
+# <id__n.n$time$gmane$org@domain>, and nntp-sync restores the original,
+# so that it merges with the other copies (also those in Gmail), its
+# replies thread under it and a reply to it refers to the real one.
+# The state of each group is kept in ~/.local/state/nntp-sync/<short name>: the first
 # and last mirrored article numbers, and the last one of the initial
 # history (delivered read, also when a first run is interrupted).
 #
@@ -279,10 +283,19 @@ sub maildir_for {
 	return $dir;
 }
 
+sub restore_message_id {
+	my ($lines) = @_;
+	for (@$lines) {
+		last if /^\r?\n\z/;
+		last if s/^(Message-ID:\s*<[^@>]*)__\d+\.\d+\$\d+\$gmane\$org@/$1@/i;
+	}
+}
+
 # Write the article through tmp/, then into new/, or into cur/ marked
 # read when seen is set
 sub deliver {
 	my ($dir, $lines, $seen) = @_;
+	restore_message_id($lines);
 	my ($s, $us) = Time::HiRes::gettimeofday();
 	my $name = sprintf('%d.M%dP%dQ%d.%s', $s, $us, $$, ++$seq, $host);
 	my $tmp = "$dir/tmp/$name";
